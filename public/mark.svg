@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101a36"/><stop offset=".55" stop-color="#2a3866"/><stop offset="1" stop-color="#7d6183"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffd88a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd88a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="left"><stop stop-color="#fff6e6"/><stop offset=".7" stop-color="#fbe8cb"/><stop offset="1" stop-color="#e3bd90"/></linearGradient>
+    <linearGradient id="right"><stop stop-color="#f2d3a8"/><stop offset=".35" stop-color="#fdeed6"/><stop offset="1" stop-color="#fff6e6"/></linearGradient>
+  </defs>
+  <rect id="tile" width="512" height="512" rx="115" fill="url(#sky)"/>
+  <circle cx="256" cy="180" r="180" fill="url(#glow)"/>
+  <path d="M72 394C146 382 214 396 256 434 298 396 366 382 440 394" fill="none" stroke="#ee8f4d" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 412C214 374 146 360 80 369Q68 370 68 358V278Q68 267 79 265C148 256 214 272 256 312Z" fill="url(#left)"/>
+  <path d="M256 412C298 374 366 360 432 369Q444 370 444 358V278Q444 267 433 265C364 256 298 272 256 312Z" fill="url(#right)"/>
+  <path d="M256 68Q269 163 364 176 269 189 256 284 243 189 148 176 243 163 256 68Z" fill="#ffebbd"/>
+  <path d="M396 92Q398.500 113.500 420 116 398.500 118.500 396 140 393.500 118.500 372 116 393.500 113.500 396 92Z" fill="#cfe0ff"/>
+</svg>

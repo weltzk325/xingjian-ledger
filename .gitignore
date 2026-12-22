@@ -1,0 +1,15 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+.local/
+.env*
+*.log
+*.csv
+*.xlsx
+*.db
+*.sqlite*
+*.ledger
+*backup*.json
+*-ledger*.json
+.DS_Store
