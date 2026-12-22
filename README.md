@@ -20,7 +20,7 @@
 - **月度预算**：用到八成时提示，超出后显示超支金额。
 - **离线可用**：首次打开后断网也能用，可添加到手机主屏幕。
 - **数据自主**：随时导出 JSON 备份和 CSV 明细，本机自动保留恢复点。
-- **两套主题**：GPT 深色是星空、银龙和龙娘，Claude 浅色是书房、暖阳和文学少女。插画可以关闭。
+- **两套主题**：GPT 深色与 Claude 浅色，其他 AI 娘主题正在开发中。插画可以关闭。
 
 ## 本地运行
 
@@ -77,7 +77,7 @@ npm run check
 
 **介绍视频**
 
-- [three.js](https://github.com/mrdoob/three.js) · [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) · [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) · [FFmpeg](https://ffmpeg.org)
+- [three.js](https://github.com/mrdoob/three.js) · [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) · [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) · [FFmpeg](https://ffmpeg.org)
 - 配乐：しゃろう「10℃」
 
 ## 许可
