@@ -20,31 +20,33 @@ import {
   type LucideIcon,
 } from 'lucide-preact'
 import type { Preset } from './model'
-const icons: Record<string, LucideIcon> = {
-  早餐: Croissant,
-  咖啡: Coffee,
-  拿铁咖啡: Coffee,
-  午餐: Soup,
-  餐饮: Utensils,
-  零食: Cookie,
-  交通: TrainFront,
-  购物: ShoppingBag,
-  办公: BriefcaseBusiness,
-  学习: BookOpen,
-  娱乐: Gamepad2,
-  居家: House,
-  医疗: HeartPulse,
-  旅行: Plane,
-  工资: Wallet,
+/** 线条图标，以及它在 gemini-icons.webp（4 × 4）里的序号。 */
+const icons: Record<string, [LucideIcon, number]> = {
+  早餐: [Croissant, 0],
+  咖啡: [Coffee, 1],
+  拿铁咖啡: [Coffee, 1],
+  午餐: [Soup, 2],
+  餐饮: [Utensils, 3],
+  零食: [Cookie, 4],
+  交通: [TrainFront, 5],
+  购物: [ShoppingBag, 6],
+  办公: [BriefcaseBusiness, 7],
+  学习: [BookOpen, 8],
+  娱乐: [Gamepad2, 9],
+  居家: [House, 10],
+  医疗: [HeartPulse, 11],
+  旅行: [Plane, 12],
+  工资: [Wallet, 13],
 }
 export function Badge({ item }: { item: Pick<Preset, 'category' | 'note'> }) {
-  const Icon = Object.hasOwn(icons, item.note)
+  const [Icon, cell] = Object.hasOwn(icons, item.note)
     ? icons[item.note]
     : Object.hasOwn(icons, item.category)
       ? icons[item.category]
-      : Tag
+      : [Tag, 14]
+  const drawn = `${((cell % 4) * 100) / 3}% ${(Math.floor(cell / 4) * 100) / 3}%`
   return (
-    <span class="badge">
+    <span class="badge" style={{ '--drawn': drawn }}>
       <Icon size={21} />
     </span>
   )

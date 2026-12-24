@@ -128,7 +128,7 @@ export function Preview() {
     <div class="studio">
       <div class="studio-tools">
         <h1>
-          <img alt="" width="26" src="./mark.svg" />
+          <img alt="" width="26" src="./mark.webp" />
           手机预览
         </h1>
         <div class="studio-controls">

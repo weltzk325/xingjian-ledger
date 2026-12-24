@@ -1,0 +1,45 @@
+import groovy.json.JsonSlurper
+
+plugins { id 'com.android.application' }
+
+// 版本号以根目录 package.json 为准：0.6.0 → 600
+def version = new JsonSlurper().parse(rootProject.file('../package.json')).version
+def (major, minor, patch) = version.tokenize('.')*.toInteger()
+
+// 签名信息只存本机。没有这个文件时照常编译，只是得到未签名的安装包。
+def keyFile = file(System.getenv('XINGJIAN_KEYS') ?: rootProject.file('../.local/android/keys/signing.properties'))
+def keys = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace = 'app.xingjian.ledger'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'app.xingjian.ledger'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = version
+    }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile = new File(keyFile.parentFile, keys.store)
+            storePassword = keys.password
+            keyAlias = keys.alias
+            keyPassword = keys.password
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix = '.debug' }
+        release {
+            minifyEnabled = false
+            if (keyFile.exists()) signingConfig = signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    // 不附带依赖清单，这段加密数据只对应用商店有用
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
+}

@@ -1,7 +1,9 @@
+import { native } from './native'
 import { useEffect, useState } from 'preact/hooks'
 
 const registration =
-  import.meta.env.PROD && 'serviceWorker' in navigator
+  // 安卓应用的文件都在安装包里，更新靠安装新版
+  import.meta.env.PROD && !native && 'serviceWorker' in navigator
     ? navigator.serviceWorker.register('./sw.js').catch(() => undefined)
     : Promise.resolve(undefined)
 

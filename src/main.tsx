@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Plus,
   Feather,
+  PawPrint,
   Sparkle,
   BookOpen,
   Settings,
@@ -27,6 +28,7 @@ import { Preferences, useReminder } from './Preferences'
 import { Rescue } from './Restore'
 import { useUpdate } from './update'
 import { trackKeyboard } from './keyboard'
+import { connectNative, native } from './native'
 import { Preview } from './Preview'
 import { period, trend } from './period'
 import { Smartphone, ArrowUpRight } from 'lucide-preact'
@@ -41,6 +43,7 @@ function preference(key: string, value?: string) {
     return null
   }
 }
+const pens = { gpt: Sparkle, claude: Feather, gemini: PawPrint }
 function App({ initial }: { initial: Snapshot }) {
   const [state, set] = useState(initial)
   const [preset, select] = useState<Preset | Entry>()
@@ -155,9 +158,20 @@ function App({ initial }: { initial: Snapshot }) {
     stats(toStats)
     window.scrollTo(0, 0)
   }
+  // 安卓返回键在统计页回到账单页
+  useEffect(() => {
+    if (!analysis) return
+    const back = (e: Event) => {
+      e.preventDefault()
+      page(false)
+    }
+    window.addEventListener('xj-back', back)
+    return () => window.removeEventListener('xj-back', back)
+  }, [analysis])
+  const Pen = pens[theme]
   const add = (
     <button class="primary new" onClick={() => select(blank)}>
-      {theme === 'gpt' ? <Sparkle size={18} /> : <Feather size={18} />}
+      <Pen size={18} />
       记一笔
     </button>
   )
@@ -170,11 +184,12 @@ function App({ initial }: { initial: Snapshot }) {
       <div class="world" aria-hidden="true" data-page={analysis ? 'stats' : 'home'}>
         <i class="home" />
         <i class="stats-view" />
+        <b />
       </div>
       <header>
         <div class="wrap toolbar">
           <h1>
-            <img src="./mark.svg" width="30" alt="" />
+            <img src="./mark.webp" width="30" alt="" />
             星笺记账
           </h1>
           {demo && !inPreview && (
@@ -194,7 +209,7 @@ function App({ initial }: { initial: Snapshot }) {
             </button>
           </nav>
           <div class="right">
-            {!inPreview && (
+            {!inPreview && !native && (
               <a class="preview-link" href="./?preview=1" target="_blank" rel="noopener">
                 <Smartphone />
                 手机预览
@@ -431,7 +446,7 @@ function App({ initial }: { initial: Snapshot }) {
                 onClick={() => dress({ theme: t })}
               >
                 <span>
-                  {themes[t].name}
+                  <b aria-hidden="true" />
                   <small>{themes[t].note}</small>
                 </span>
                 {theme === t && <Check size={18} />}
@@ -522,6 +537,7 @@ function App({ initial }: { initial: Snapshot }) {
 }
 const root = document.getElementById('app')!
 trackKeyboard()
+connectNative()
 if (new URLSearchParams(location.search).has('preview')) render(<Preview />, root)
 else
   (demo ? Promise.resolve(example()) : loadBook())

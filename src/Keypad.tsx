@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Check, Delete } from 'lucide-preact'
+import { press } from './calc'
 
 const query = '(max-width: 820px)'
 /** 手机宽度用自带键盘，电脑直接打字。 */
@@ -12,20 +13,6 @@ export function usePhone() {
     return () => media.removeEventListener('change', change)
   }, [])
   return phone
-}
-/** 在选区处输入一个键，返回新文本和光标。不合金额格式时返回 null。 */
-export function press(text: string, start: number, end: number, key: string) {
-  const back = key === '⌫'
-  if (back && start === end) start = Math.max(0, start - 1)
-  let next = text.slice(0, start) + (back ? '' : key) + text.slice(end)
-  let caret = start + (back ? 0 : key.length)
-  if (next.startsWith('.')) {
-    next = '0' + next
-    caret++
-  }
-  const trimmed = next.replace(/^0+(?=\d)/, '')
-  caret = Math.max(0, caret - (next.length - trimmed.length))
-  return /^(\d{1,9}(\.\d{0,2})?)?$/.test(trimmed) ? { text: trimmed, caret } : null
 }
 export function Keypad({
   input,
@@ -44,11 +31,25 @@ export function Keypad({
     if (!result) return
     el.value = result.text
     el.setSelectionRange(result.caret, result.caret)
+    // 算式较长时让光标处保持可见
+    if (result.caret === result.text.length) el.scrollLeft = el.scrollWidth
     edit(result.text)
   }
   return (
     // 按键不抢走金额框的光标
     <div class="keys" onMouseDown={(e) => e.preventDefault()}>
+      {(
+        [
+          ['+', '加'],
+          ['−', '减'],
+          ['×', '乘'],
+          ['÷', '除'],
+        ] as const
+      ).map(([key, name]) => (
+        <button type="button" class="sign" key={key} aria-label={name} onClick={() => tap(key)}>
+          {key}
+        </button>
+      ))}
       {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '00'].map((key) => (
         <button
           type="button"

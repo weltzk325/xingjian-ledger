@@ -41,7 +41,7 @@ async function lowContrast(page: Page) {
     return bad
   })
 }
-for (const theme of ['GPT', 'Claude'])
+for (const theme of ['GPT', 'Claude', 'Gemini'])
   test(theme + ' 主题的列表、统计、录入与设置文字对比度', async ({ page }) => {
     await page.goto('/?demo=1')
     const btn = (name: string) => page.getByRole('button', { name, exact: true })
@@ -52,6 +52,12 @@ for (const theme of ['GPT', 'Claude'])
       expect.soft(await lowContrast(page), where).toEqual([])
     }
     await check('主题选择')
+    // 三张主题卡都有自己的艺术字
+    for (const name of ['gpt', 'claude', 'gemini'])
+      await expect(page.locator(`.art[data-theme=${name}] b`)).toHaveCSS(
+        'background-image',
+        new RegExp('word-' + name),
+      )
     await btn('关闭').click()
     await check('账单')
     await btn('统计').click()
@@ -154,4 +160,22 @@ test('月度预算显示剩余与超支，隐藏金额时不泄露，历史月�
   await page.getByText('每月预算').click()
   await btn('取消预算').click()
   await expect(line).toHaveCount(0)
+})
+test('Gemini 主题：三处画面、手绘图标，关闭插画后换回线条图标', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?demo=1')
+  const btn = (name: string) => page.getByRole('button', { name, exact: true })
+  await btn('切换主题').click()
+  await btn('Gemini').click()
+  await btn('关闭').click()
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#211d31')
+  await expect(page.locator('.world .home')).toHaveCSS('background-image', /gemini-home/)
+  const badge = page.locator('.presets .badge').first()
+  await expect(badge).toHaveCSS('background-image', /gemini-icons/)
+  await expect(badge.locator('svg')).toBeHidden()
+  await btn('切换主题').click()
+  await page.getByLabel('显示插画').uncheck()
+  await btn('关闭').click()
+  await expect(badge.locator('svg')).toBeVisible()
+  await expect(page.locator('.world')).toBeHidden()
 })

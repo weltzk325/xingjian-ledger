@@ -1,13 +1,17 @@
 import Papa from 'papaparse'
 import { type Book } from './model.ts'
+import { native, saveNative } from './native.ts'
 
-export function save(content: string, name: string, type: string) {
+/** 保存到文件。安卓上用户可以在系统界面取消，此时返回 false。 */
+export async function save(content: string, name: string, type: string) {
+  if (native) return saveNative(native, name, type.split(';')[0], content)
   const url = URL.createObjectURL(new Blob([content], { type }))
   const a = document.createElement('a')
   a.href = url
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
+  return true
 }
 export function csv(book: Book) {
   return (

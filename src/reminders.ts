@@ -5,6 +5,13 @@ export function due(r: Reminder, local: string) {
   if (r.later) return local >= r.later
   return local.slice(0, 10) !== r.done && local.slice(11) >= r.time
 }
+/** 下一次提醒的时刻。 */
+export function nextAt(r: Reminder, from: Date, local: string) {
+  if (r.later) return +new Date(r.later)
+  const target = new Date(local.slice(0, 11) + r.time)
+  if (+target <= +from || r.done === local.slice(0, 10)) target.setDate(target.getDate() + 1)
+  return +target
+}
 export function calendarFile(time: string, local: string) {
   const start = local.slice(0, 10).replaceAll('-', '') + 'T' + time.replace(':', '') + '00'
   return [

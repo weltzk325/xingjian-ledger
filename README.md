@@ -1,64 +1,100 @@
 <div align="center">
 
-<img src="public/mark.svg" width="96" alt="">
+<img src="public/icon-192.png" width="96" alt="">
 
 # 星笺记账
 
-离线可用的个人记账网页应用。没有广告，不用注册，账单只存在你自己的设备里。
+离线的个人记账应用。没有广告，不用注册，账单只存在你自己的手机里。
 
-[![介绍视频](docs/media/intro.webp)](docs/media/intro.mp4)
+**[下载安卓版](https://github.com/weltzk325/xingjian-ledger/releases/latest/download/xingjian-ledger.apk)** · [iPhone 与网页版](#iphone-与网页版) · [更新记录](https://github.com/weltzk325/xingjian-ledger/releases)
 
-点画面看完整无声视频
+![GPT、Claude、Gemini 三套主题，计算器与统计页](docs/media/screens.webp)
 
 </div>
 
 ## 能做什么
 
 - **快速记账**：常用项目放在首页，点一下填金额。固定金额的项目一点就记好。
-- **单手操作**：手机上用自带数字键，金额、按键和保存都在屏幕底部。
+- **边记边算**：数字键上方有加减乘除。输入 `12.5+8×2`，保存的就是 28.50。
+- **单手操作**：金额、按键和保存都在屏幕底部。
 - **看清去向**：圆环图、趋势图、分类排行，按周、月、年切换，点图表直达流水。
 - **月度预算**：用到八成时提示，超出后显示超支金额。
-- **离线可用**：首次打开后断网也能用，可添加到手机主屏幕。
+- **每日提醒**：安卓版由系统通知，关掉应用也能收到。
 - **数据自主**：随时导出 JSON 备份和 CSV 明细，本机自动保留恢复点。
-- **两套主题**：GPT 深色与 Claude 浅色，其他 AI 娘主题正在开发中。插画可以关闭。
 
-## 本地运行
+## 三套主题
 
-需要 Node.js 22.23 或更新版本。
+| 主题 | 画面 |
+| --- | --- |
+| **GPT** | 深色。星海、银龙与龙娘 |
+| **Claude** | 浅色。书房、暖阳与文学少女 |
+| **Gemini** | 深色，柔和的紫。群星、双子与猫娘，分类图标也换成手绘小物 |
 
-```sh
-npm ci
-npm run dev
-```
+点右上角的调色盘切换，插画可以关闭。其他 AI 娘的主题正在开发中。
 
-- `/?demo=1` 打开示例账本，数据是虚构的，刷新后重置。
-- `/?preview=1` 在电脑上用手机外框预览。
+## 安装
 
-## 装到手机
+### 安卓
+
+1. 下载 [xingjian-ledger.apk](https://github.com/weltzk325/xingjian-ledger/releases/latest/download/xingjian-ledger.apk)，约 1.3 MB，需要 Android 8 或更新版本。
+2. 点开安装。系统询问是否允许安装来自此来源的应用时，允许一次。
+
+更新时直接装新版，账单会保留。**卸载会清空账单**，请先导出备份。
+
+收不到提醒时，在系统设置里允许「自启动」并关闭对它的省电限制，小米、华为、OPPO、vivo 等手机常需要这一步。
+
+### iPhone 与网页版
 
 需要一个 HTTPS 网址。局域网 http 地址无法保存账单，也不能离线。
 
-1. 运行 `npm run build`，得到 `dist` 文件夹。
+1. 运行 `npm ci && npm run build`，得到 `dist` 文件夹。
 2. 把 `dist` 放到任意静态托管，例如 Cloudflare Pages。
-3. iPhone 用 Safari 打开网址，点分享、添加到主屏幕。安卓用 Chrome 打开，选安装应用。
+3. iPhone 用 Safari 打开网址，点分享、添加到主屏幕。
 4. 从主屏幕图标打开后再开始记账。Safari 与主屏幕的数据不互通。
 
 更新时发布到同一个网址。换了网址就是另一个空账本。
 
+换手机或换平台时，在旧设备导出 JSON，到新设备导入即可。
+
 ## 数据与隐私
 
-账单保存在浏览器的 IndexedDB 里，应用没有服务器，也没有统计代码。清除网站数据或删除主屏幕图标可能会丢失账单，请定期导出 JSON 备份。导出文件是明文，请妥善保管。
+- 没有服务器，没有账号，没有统计代码。
+- 安卓版没有申请联网权限，账单无法自行离开手机。它只用到两项权限：发通知，以及重启后恢复提醒。
+- 账单不进系统的云备份。请定期导出 JSON 并另存一份。导出文件是明文，请妥善保管。
+
+## 介绍视频
+
+[![介绍视频](docs/media/intro.webp)](docs/media/intro.mp4)
+
+点画面看完整无声视频。录制于 0.5 版，之后又加了 Gemini 主题、计算器和安卓版。
 
 ## 开发
 
-技术栈为 Preact、TypeScript、Vite、IndexedDB。金额以整数分计算。
+技术栈为 Preact、TypeScript、Vite、IndexedDB。金额以整数分计算。需要 Node.js 22.23 或更新版本。
 
 ```sh
+npm ci
+npm run dev        # /?demo=1 打开示例账本，/?preview=1 用手机外框预览
 npx playwright install chromium webkit
-npm run check
+npm run check      # 单元测试、构建、浏览器测试
 ```
 
-`npm run check` 依次运行单元测试、构建和浏览器测试。代码里的 `yuelian` 和 `yl-` 是早期存储键名，改动会让旧数据失联。
+打包安卓版需要 JDK 21 和 Android SDK 36，设好 `JAVA_HOME` 与 `ANDROID_HOME`：
+
+```sh
+npm run android    # 安装包在 release/
+```
+
+默认得到未签名的安装包。要签名，新建 `signing.properties`，写入 `store`（同目录的密钥文件名）、`alias`、`password`，再用环境变量 `XINGJIAN_KEYS` 指向它。
+
+| 位置 | 内容 |
+| --- | --- |
+| `src/` | 网页应用。`model.ts` 管金额与备份，`calc.ts` 管算式，`theme.ts` 管主题 |
+| `src/native.ts` | 网页与安卓外壳的接口 |
+| `android/` | 安卓外壳，只有两个 Java 文件，没有第三方依赖 |
+| `tests/` | 单元测试与浏览器测试 |
+
+代码里的 `yuelian` 和 `yl-` 是早期存储键名，改动会让旧数据失联。
 
 ## 鸣谢
 
@@ -68,12 +104,14 @@ npm run check
 - [ai-girls-atlas](https://github.com/HABAI182/ai-girls-atlas)：AI 娘形象与来源索引
 - [Lumen](https://civitai.com/models/3089099)，作者 bag3l：Krea 2 画风 LoRA
 - [Krea 2](https://www.krea.ai)：作画底模
+- Nano Banana 3：应用图标与 Gemini 主题的分类图标
+- [IM FELL](https://fonts.google.com/specimen/IM+Fell+DW+Pica)，作者 Igino Marini：「Claude」艺术字的字形
 
 **应用**
 
 - [Preact](https://github.com/preactjs/preact) · [Vite](https://github.com/vitejs/vite) · [TypeScript](https://github.com/microsoft/TypeScript)
 - [idb](https://github.com/jakearchibald/idb) · [Lucide](https://github.com/lucide-icons/lucide) · [Papa Parse](https://github.com/mholt/PapaParse)
-- [Playwright](https://github.com/microsoft/playwright) · [tsx](https://github.com/privatenumber/tsx) · [resvg-js](https://github.com/thx/resvg-js)
+- [Playwright](https://github.com/microsoft/playwright) · [tsx](https://github.com/privatenumber/tsx) · [Prettier](https://github.com/prettier/prettier)
 
 **介绍视频**
 
@@ -82,4 +120,4 @@ npm run check
 
 ## 许可
 
-代码使用 [MIT](LICENSE) 许可。角色插画与介绍视频不在此列，须署名且不可商用，详见 [ARTWORK.md](ARTWORK.md)。
+代码使用 [MIT](LICENSE) 许可。插画、图标与介绍视频不在此列，须署名且不可商用，详见 [ARTWORK.md](ARTWORK.md)。

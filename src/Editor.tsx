@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Check, Plus, Trash2 } from 'lucide-preact'
-import { cents, record, validDate, type Book, type Preset, type Entry } from './model'
-import { Badge, Modal } from './ui'
+import { record, validDate, type Book, type Preset, type Entry } from './model'
+import { Badge, Modal, money } from './ui'
 import { now } from './storage'
 import { Keypad, usePhone } from './Keypad'
+import { calc, isSum } from './calc'
 export type Commit = (book: Book, message: string, date?: string, guard?: string) => Promise<void>
 export function Editor({
   book,
@@ -45,6 +46,12 @@ export function Editor({
     if (a.left < b.left) box.scrollLeft -= b.left - a.left
     else if (a.right > b.right) box.scrollLeft += a.right - b.right
   }, [item.category, categories, phone])
+  // 输入算式时随手算出得数，没写完或算不出时不显示
+  let sum = ''
+  if (isSum(amount))
+    try {
+      sum = '= ' + money(calc(amount))
+    } catch {}
   const saveLabel = shortcut ? '保存快捷键' : '保存账单'
   function create() {
     const cat = newCat.trim()
@@ -73,7 +80,7 @@ export function Editor({
         note: note.trim(),
         kind,
         id: shortcut && editing ? item.id : crypto.randomUUID(),
-        amount: shortcut && !amount.trim() ? 0 : cents(amount.replace(/\.$/, '')),
+        amount: shortcut && !amount.trim() ? 0 : calc(amount),
       }
       let presets = book.presets
       if (pin || shortcut)
@@ -134,7 +141,7 @@ export function Editor({
         </div>
         <div class="till">
           {error && <p role="alert">{error}</p>}
-          <label class="cash">
+          <label class={'cash' + (isSum(amount) ? ' sum' : '')}>
             ¥
             <input
               ref={cash}
@@ -150,6 +157,7 @@ export function Editor({
               }}
               onInput={(e) => edit(e.currentTarget.value)}
             />
+            <output aria-label="得数">{sum}</output>
           </label>
           {pad && <Keypad input={cash} edit={edit} label={saveLabel} />}
         </div>

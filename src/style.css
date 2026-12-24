@@ -21,6 +21,13 @@
   --on-primary: #fffaf3;
   --primary: #b14a1f;
 }
+[data-theme='gemini'] {
+  --hero-ink: #f6f1ff;
+  --hero-soft: #d3c9e6;
+  --hero-line: #d9ccff2e;
+  --on-primary: #261d42;
+  --primary: #c5b5f3;
+}
 :root,
 .root[data-theme='gpt'] {
   color-scheme: dark;
@@ -73,6 +80,32 @@
   --toast: #3a281c;
   --toast-ink: #fff3e4;
   --toast-link: #ffc39c;
+}
+.root[data-theme='gemini'] {
+  color-scheme: dark;
+  --bg: #211d31;
+  --panel: #2b2740;
+  --bar: #272339;
+  --field: #231f34;
+  --sunken: #231f35;
+  --veil: #dccfff10;
+  --line: #dccfff1c;
+  --grid: #dccfff26;
+  --ink: #f1ecfb;
+  --soft-ink: #d0c7e1;
+  --muted: #b0a6c6;
+  --blue: #cdbff7;
+  --positive: #eccb8d;
+  --pick: #453c69;
+  --pick-ink: #e6dcff;
+  --hint: #3b3458;
+  --hint-ink: #fff;
+  --danger: #ffb0bf;
+  --danger-bg: #492a43;
+  --warn: #ffd08a;
+  --toast: #ece4ff;
+  --toast-ink: #2b2147;
+  --toast-link: #6a3fb8;
 }
 :root {
   font:
@@ -305,6 +338,22 @@ input::placeholder {
 }
 .cash input::placeholder {
   font-size: 19px;
+}
+.cash.sum input {
+  font-size: 23px;
+}
+.cash output {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 21px;
+  font-weight: 500;
+  color: var(--positive);
+}
+.cash output:empty {
+  display: none;
 }
 .fields {
   display: flex;
@@ -1442,7 +1491,8 @@ nav .new {
     z-index: 1;
     bottom: 0;
     padding: 8px 0 var(--below);
-    margin-bottom: calc(-1 * var(--below));
+    margin: 0 -17px calc(-1 * var(--below));
+    padding-inline: 17px;
     background: var(--panel);
   }
   .sheet > .heading {
@@ -1627,6 +1677,7 @@ nav .new {
 
 /* —— 两个世界：背景画面、纹理与标记 —— */
 [data-theme='gpt'] {
+  --word: url(/word-gpt.webp);
   --home: url(/gpt-home.webp);
   --stats: url(/gpt-stats.webp);
   --empty: url(/gpt-empty.webp);
@@ -1643,6 +1694,7 @@ nav .new {
   --c0: #6d7888;
 }
 [data-theme='claude'] {
+  --word: url(/word-claude.webp);
   --home: url(/claude-home.webp);
   --stats: url(/claude-stats.webp);
   --empty: url(/claude-empty.webp);
@@ -1658,6 +1710,25 @@ nav .new {
   --c8: #257de0;
   --c0: #a39686;
 }
+/* 双子：标记是一金一紫两颗星，圆环与趋势图沿用同一组经色弱校验的颜色 */
+[data-theme='gemini'] {
+  --word: url(/word-gemini.webp);
+  --home: url(/gemini-home.webp);
+  --stats: url(/gemini-stats.webp);
+  --empty: url(/gemini-empty.webp);
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 12 12'%3E%3Cpath transform='translate(-1.5 1.2) scale(.78)' d='M0-6Q.9-.9 6 0 .9.9 0 6-.9.9-6 0-.9-.9 0-6Z'/%3E%3Cpath transform='translate(3.6 -3.2) scale(.42)' d='M0-6Q1.2-1.2 6 0 1.2 1.2 0 6-1.2 1.2-6 0-1.2-1.2 0-6Z'/%3E%3C/svg%3E");
+  --glow: #efcf90;
+  --twins: linear-gradient(55deg, #efcf90 58%, #cbb8ff 62%);
+  --c1: #9a80ee;
+  --c2: #cf8d12;
+  --c3: #e0609f;
+  --c4: #0aac23;
+  --c5: #338ced;
+  --c6: #e76624;
+  --c7: #1b9fa0;
+  --c8: #eb6263;
+  --c0: #857b9c;
+}
 
 .root {
   position: relative;
@@ -1668,6 +1739,9 @@ nav .new {
 }
 .root[data-theme='claude'] {
   background-image: url(/claude-paper.svg);
+}
+.root[data-theme='gemini'] {
+  background-image: url(/gemini-sky.svg);
 }
 .root[data-theme='claude'] :is(h1, h2, .day b) {
   font-family: 'Songti SC', STSong, 'Noto Serif CJK SC', Georgia, serif;
@@ -1769,6 +1843,22 @@ nav .new {
   --to: 62%;
   --x: max(0px, (100vw - 1240px) / 2);
 }
+[data-theme='gemini'] .home {
+  --ratio: 860/1028;
+  --h: 450px;
+  --y: 50px;
+  --top: 16%;
+  --to: 34%;
+  --x: max(0px, (100vw - 1160px) / 2);
+}
+[data-theme='gemini'] .stats-view {
+  --ratio: 1100/893;
+  --h: 420px;
+  --y: 40px;
+  --top: 22%;
+  --to: 40%;
+  --x: max(0px, (100vw - 1160px) / 2);
+}
 .root:not(.plain) header,
 .report-top {
   border-color: transparent;
@@ -1820,11 +1910,67 @@ nav .new {
   background: none;
   color: var(--blue);
 }
+/* 双子：账单之间是一串小星点，分类换成手绘小物 */
+[data-theme='gemini'] .journal .row + .row {
+  border-top: 0;
+}
+[data-theme='gemini'] .journal .row + .row::before {
+  content: '';
+  position: absolute;
+  inset: -1px 4px auto 54px;
+  height: 2px;
+  background: radial-gradient(circle, #cbb8ff66 0.9px, transparent 1.2px) 0 0 / 9px 2px;
+}
+.root[data-theme='gemini']:not(.plain) .badge {
+  background: url(/gemini-icons.webp) var(--drawn) / 400% 400% no-repeat;
+  border-radius: 0;
+}
+.root[data-theme='gemini']:not(.plain) .badge svg {
+  display: none;
+}
+.root[data-theme='gemini']:not(.plain) .presets .badge {
+  width: 38px;
+  height: 38px;
+}
+/* 记一笔按钮的猫耳，按下时抖一下 */
+.root[data-theme='gemini'] :is(nav, .right) {
+  isolation: isolate;
+}
+.root[data-theme='gemini'] .new {
+  position: relative;
+}
+.root[data-theme='gemini'] .new::before,
+.root[data-theme='gemini'] .new::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -10px;
+  width: 22px;
+  height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 20'%3E%3Cpath d='M1 20Q0 6 3 2 4 .4 6 1.600 16 7 22 16V20Z' fill='%23c5b5f3'/%3E%3Cpath d='M5 18Q4 9 5.600 6 13 10 17 16V18Z' fill='%23f0a9c8'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  transform-origin: 50% 100%;
+  transition: transform 0.18s ease;
+}
+.root[data-theme='gemini'] .new::before {
+  left: 13px;
+  transform: rotate(-4deg);
+}
+.root[data-theme='gemini'] .new::after {
+  right: 13px;
+  transform: scaleX(-1) rotate(-4deg);
+}
+.root[data-theme='gemini'] .new:active::before {
+  transform: rotate(-20deg);
+}
+.root[data-theme='gemini'] .new:active::after {
+  transform: scaleX(-1) rotate(-20deg);
+}
 .day b::before,
 .sheet > .heading h2::before,
 .budget em::after,
 .root .dot {
-  background: var(--glow);
+  background: var(--twins, var(--glow));
   -webkit-mask: var(--mark) center / contain no-repeat;
   mask: var(--mark) center / contain no-repeat;
 }
@@ -1886,6 +2032,19 @@ nav .new {
 }
 .art[data-theme='claude'] {
   --sheen: #faf6ef;
+}
+.art[data-theme='gemini'] {
+  --sheen: #211d31;
+}
+.world b {
+  display: none;
+}
+.art b {
+  display: block;
+  width: 156px;
+  height: 46px;
+  margin: 0 0 7px -3px;
+  background: var(--word) left bottom / contain no-repeat;
 }
 .art small {
   display: block;
@@ -1957,6 +2116,23 @@ nav .new {
   height: 10px;
   border-radius: 3px;
 }
+@media (min-width: 1100px) {
+  .world b {
+    display: block;
+    position: absolute;
+    top: 142px;
+    left: 50%;
+    width: 240px;
+    height: 84px;
+    margin-left: -160px;
+    background: var(--word) center / contain no-repeat;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  .world[data-page='home'] b {
+    opacity: 0.9;
+  }
+}
 @media (max-width: 820px) {
   .world {
     height: 440px;
@@ -1998,6 +2174,21 @@ nav .new {
     --from: 34%;
     --to: 78%;
     --x: calc(25vw - 172px);
+  }
+  [data-theme='gemini'] .home {
+    --h: 352px;
+    --y: 40px;
+    --foot: 17%;
+    --to: 40%;
+    --x: calc(20vw - 132px);
+  }
+  [data-theme='gemini'] .stats-view {
+    --h: 300px;
+    --y: 84px;
+    --top: 24%;
+    --from: 8%;
+    --to: 46%;
+    --x: calc(25vw - 196px);
   }
   .report-top {
     grid-template-columns: auto 1fr;
@@ -2089,6 +2280,7 @@ nav .new {
   .keys {
     display: grid;
     grid-template-columns: repeat(3, 1fr) 1.15fr;
+    grid-template-rows: 44px;
     grid-auto-rows: 50px;
     grid-auto-flow: row;
     gap: 7px;
@@ -2107,11 +2299,19 @@ nav .new {
   .keys button:active {
     background: var(--pick);
   }
+  .keys .sign {
+    background: var(--pick);
+    color: var(--pick-ink);
+  }
+  .keys .sign:active {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
   .keys .erase {
-    grid-area: 1 / 4 / 3 / 5;
+    grid-area: 2 / 4 / 4 / 5;
   }
   .keys .primary {
-    grid-area: 3 / 4 / 5 / 5;
+    grid-area: 4 / 4 / 6 / 5;
     flex-direction: column;
     gap: 4px;
     font-size: 17px;

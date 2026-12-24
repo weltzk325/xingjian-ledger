@@ -13,3 +13,13 @@ test-results/
 *backup*.json
 *-ledger*.json
 .DS_Store
+release/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
+*.apk
+*.keystore
+*.p12
+signing.properties

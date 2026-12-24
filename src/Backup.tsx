@@ -4,6 +4,7 @@ import { merge, restore, type Book } from './model'
 import { Modal } from './ui'
 import { csv, save } from './files'
 import { now } from './storage'
+import { native } from './native'
 import type { Commit } from './Editor'
 
 export function Backup({
@@ -32,13 +33,13 @@ export function Backup({
       return null
     }
   })
-  function download(json: boolean) {
-    save(
+  async function download(json: boolean) {
+    const saved = await save(
       json ? JSON.stringify(book) : csv(book),
       (demo ? 'demo-' : '') + 'xingjian-ledger-' + now().slice(0, 10) + (json ? '.json' : '.csv'),
       json ? 'application/json' : 'text/csv;charset=utf-8',
     )
-    if (json && !demo) {
+    if (saved && json && !demo) {
       const today = now().slice(0, 10)
       stamp(today)
       try {
@@ -66,7 +67,9 @@ export function Backup({
         <CloudOff size={18} />
         {demo
           ? '示例模式，仅供体验，刷新后重置。'
-          : '仅存本机，清理浏览器数据前请备份。' +
+          : (native
+              ? '仅存本机，卸载应用或换手机前请备份。'
+              : '仅存本机，清理浏览器数据前请备份。') +
             (exported
               ? '上次导出 ' + exported + '。'
               : book.entries.length
@@ -74,11 +77,11 @@ export function Backup({
                 : '')}
       </p>
       <div class="option-list">
-        <button onClick={() => download(true)}>
+        <button onClick={() => void download(true)}>
           <FileJson />
           导出 JSON 备份<small>{book.entries.length} 笔</small>
         </button>
-        <button onClick={() => download(false)}>
+        <button onClick={() => void download(false)}>
           <Download />
           导出 CSV 明细<small>全部月份</small>
         </button>
@@ -128,7 +131,7 @@ export function Backup({
       )}
       <p class="credit">
         角色形象出自 ZipZipPipe 的 AI 娘系列，本应用重新作画，仅供个人非商业使用，与
-        OpenAI、Anthropic 无关。
+        OpenAI、Anthropic、Google 无关。
       </p>
       {window.self === window.top && (
         <a class="soft" href={demo ? './' : '?demo=1'}>

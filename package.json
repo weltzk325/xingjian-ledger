@@ -1,7 +1,7 @@
 {
   "name": "xingjian-ledger",
-  "version": "0.5.0",
-  "description": "离线优先的个人记账网页应用，可添加到手机主屏幕",
+  "version": "0.6.0",
+  "description": "离线的个人记账应用，安卓与网页可用",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -12,6 +12,7 @@
     "test": "tsx --test tests/*.test.ts",
     "e2e": "playwright test",
     "check": "npm test && npm run build && npm run e2e",
+    "android": "npm run build && node scripts/android.mjs",
     "phone": "vite --host 127.0.0.1 --port 5173 --strictPort --open /?preview=1"
   },
   "dependencies": {
@@ -22,7 +23,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.12",
     "@types/papaparse": "^5.5.3",
     "prettier": "^3.10.3",

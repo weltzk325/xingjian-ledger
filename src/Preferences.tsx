@@ -12,7 +12,9 @@ import {
 import { now } from './storage'
 import { cents, validate, type Book } from './model'
 import { revise } from './options'
-import { calendarFile, defaultReminder, due, type Reminder } from './reminders'
+import { calendarFile, defaultReminder, due, nextAt, type Reminder } from './reminders'
+import { native } from './native'
+import { save as download } from './files'
 import { Modal, Badge, money } from './ui'
 import type { Commit } from './Editor'
 import { Backup } from './Backup'
@@ -53,6 +55,10 @@ export function useReminder(demo: boolean, blocked: boolean) {
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [demo])
+  // 安卓应用关闭后，由系统按同一份设置发通知
+  useEffect(() => {
+    if (!demo) native?.remind(r.enabled ? nextAt(r, new Date(), now()) : 0, r.time)
+  }, [r, demo])
   useEffect(() => {
     if (!r.enabled || blocked || show) return
     let id = 0
@@ -63,10 +69,8 @@ export function useReminder(demo: boolean, blocked: boolean) {
         open(true)
         return
       }
-      const target = new Date(r.later || now().slice(0, 11) + r.time)
-      if (+target <= Date.now() || (!r.later && r.done === now().slice(0, 10)))
-        target.setDate(target.getDate() + 1)
-      id = window.setTimeout(check, Math.max(100, Math.min(3600000, +target - Date.now() + 50)))
+      const wait = nextAt(r, new Date(), now()) - Date.now()
+      id = window.setTimeout(check, Math.max(100, Math.min(3600000, wait + 50)))
     }
     check()
     document.addEventListener('visibilitychange', check)
@@ -96,14 +100,7 @@ function Schedule({
   const [time, change] = useState(initial.time)
   const [preview, test] = useState(false)
   function exportEvent() {
-    const url = URL.createObjectURL(
-      new Blob([calendarFile(time, now())], { type: 'text/calendar;charset=utf-8' }),
-    )
-    const a = document.createElement('a')
-    a.href = url
-    a.download = '星笺记账提醒.ics'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 60000)
+    void download(calendarFile(time, now()), '星笺记账提醒.ics', 'text/calendar;charset=utf-8')
   }
   if (preview)
     return (
@@ -133,7 +130,11 @@ function Schedule({
           onInput={(e) => change(e.currentTarget.value)}
         />
       </label>
-      <p>按本机时间在页面内弹窗。若错过，当天再次打开时补提醒。关闭网页后没有后台推送。</p>
+      <p>
+        {native
+          ? '到点会收到系统通知，不用一直开着应用。系统为了省电，可能晚十分钟左右，手机长时间不动时会更晚。'
+          : '按本机时间在页面内弹窗。若错过，当天再次打开时补提醒。关闭网页后没有后台推送。'}
+      </p>
       <div class="actions">
         <button class="soft" onClick={() => test(true)}>
           预览弹窗
@@ -141,20 +142,25 @@ function Schedule({
         <button
           disabled={!time}
           class="primary"
-          onClick={() => save({ time, enabled, done: '', later: '' })}
+          onClick={() => {
+            if (enabled) native?.askNotify()
+            save({ time, enabled, done: '', later: '' })
+          }}
         >
           保存提醒
         </button>
       </div>
-      <div class="calendar-export">
-        <button class="text" disabled={!time} onClick={exportEvent}>
-          <CalendarPlus size={18} />
-          下载每日提醒日历文件
-        </button>
-        <p>
-          导入系统日历后可由日历独立提醒。更改时间或关闭提醒时，请一并修改或删除已导入的日历事件。
-        </p>
-      </div>
+      {!native && (
+        <div class="calendar-export">
+          <button class="text" disabled={!time} onClick={exportEvent}>
+            <CalendarPlus size={18} />
+            下载每日提醒日历文件
+          </button>
+          <p>
+            导入系统日历后可由日历独立提醒。更改时间或关闭提醒时，请一并修改或删除已导入的日历事件。
+          </p>
+        </div>
+      )}
     </Modal>
   )
 }

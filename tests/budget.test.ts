@@ -1,5 +1,5 @@
 import test from 'node:test'
-import { press } from '../src/Keypad'
+import { calc, press } from '../src/calc.ts'
 import assert from 'node:assert/strict'
 import {
   budgetState,
@@ -118,4 +118,45 @@ test('自带数字键：替换选区、补零、限两位小数、退格', () =>
   assert.equal(type(['⌫', '⌫'], '12'), '')
   assert.equal(type(['⌫']), '')
   assert.equal(type(['00'], '99999999'), '99999999')
+  // 运算符：接在原数后面，连按以后一个为准，每个数各自限两位小数
+  assert.equal(type(['+', '3'], '12.50', 0, 5), '12.50+3')
+  assert.equal(type(['5', '+', '×', '2']), '5×2')
+  assert.equal(type(['−', '7']), '7')
+  assert.equal(type(['1', '.', '2', '5', '9', '÷', '.', '5', '0', '0']), '1.25÷0.50')
+  assert.equal(type(['8', '−', '0', '0', '6']), '8−6')
+  assert.equal(type(['⌫', '⌫'], '12+3'), '12')
+  assert.equal(type(['9'], '1+2', 1, 1), '19+2')
+  assert.ok(type(Array(60).fill('1+').join('').split('')).length <= 40)
+})
+test('金额算式：先乘除后加减，精确到分，拒绝无效结果', () => {
+  for (const [text, value] of [
+    ['12.5', 1250],
+    ['0.1+0.2', 30],
+    ['12.5+8×2', 2850],
+    ['100−20÷4', 9500],
+    ['100÷3', 3333],
+    ['200÷3', 6667],
+    ['100÷3×3', 10000],
+    ['19.99×3−5.5', 5447],
+    ['0.01÷2', 1],
+    ['88+', 8800],
+    ['12.+3.', 1500],
+    ['3*4 / 2-1', 500],
+    ['999999999.99', 99999999999],
+  ] as const)
+    assert.equal(calc(text), value, text)
+  for (const text of [
+    '',
+    '+',
+    '0',
+    '5−5',
+    '3−8',
+    '6÷0',
+    '1++2',
+    '1.234+1',
+    '0.01÷9',
+    '999999999×2',
+    'abc',
+  ])
+    assert.throws(() => calc(text), Error, text)
 })

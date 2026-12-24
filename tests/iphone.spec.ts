@@ -68,7 +68,7 @@ test('小屏与手机宽度下，数字键和保存都在屏内且够大', async
   ]) {
     await page.setViewportSize({ width, height })
     await page.getByRole('button', { name: '早餐', exact: true }).click()
-    for (const name of ['1', '0', '退格', '保存账单']) {
+    for (const name of ['加', '除', '1', '0', '退格', '保存账单']) {
       const b = (await page.getByRole('button', { name, exact: true }).boundingBox())!
       expect(b.y + b.height).toBeLessThanOrEqual(height)
       expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44)
@@ -99,4 +99,28 @@ test('不操作也会在零点翻月，正在看的旧月份不被打断', async
   await page.getByLabel('上个月').click()
   await page.clock.fastForward('25:00:00')
   await expect(page.getByText('2026 年 12 月')).toBeVisible()
+})
+test('记账时可以加减乘除，实时显示得数，保存的是得数', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: '早餐', exact: true }).click()
+  const key = (name: string) => page.locator('.keys').getByRole('button', { name, exact: true })
+  const cash = page.getByLabel('金额（元）')
+  const sum = page.getByLabel('得数')
+  for (const k of ['1', '2', '小数点', '5', '加', '8', '乘', '2']) await key(k).click()
+  await expect(cash).toHaveValue('12.5+8×2')
+  await expect(sum).toHaveText('= 28.50')
+  await key('保存账单').click()
+  await expect(page.getByText('−28.50', { exact: true })).toBeVisible()
+  // 编辑已有账单时，运算符接在原金额后面
+  await page.locator('.journal .row').first().click()
+  for (const k of ['除', '3']) await key(k).click()
+  await expect(cash).toHaveValue('28.50÷3')
+  await expect(sum).toHaveText('= 9.50')
+  await key('保存账单').click()
+  await expect(page.getByText('−9.50', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '早餐', exact: true }).click()
+  for (const k of ['5', '减', '8']) await key(k).click()
+  await key('保存账单').click()
+  await expect(page.getByRole('alert')).toHaveText('金额需大于零')
 })
