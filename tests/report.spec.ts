@@ -1,0 +1,165 @@
+import { test, expect, type Page } from '@playwright/test'
+
+const btn = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const day = (d: string, i: number) => ({
+  id: 'e' + i,
+  kind: '支出',
+  amount: 1234,
+  category: '餐饮',
+  note: '早饭',
+  date: d + 'T08:00',
+  source: '手记',
+})
+/** 从某天起连续记 n 天。 */
+const run = (from: string, n: number) =>
+  Array.from({ length: n }, (_, i) =>
+    day(new Date(Date.parse(from) + i * 86400000).toISOString().slice(0, 10), i),
+  )
+async function load(page: Page, entries: { category: string }[]) {
+  await btn(page, '数据与设置').click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'b.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        categories: [...new Set(entries.map((e) => e.category))],
+        presets: [],
+        entries,
+      }),
+    ),
+  })
+  await page.getByText('确认合并').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+test('星图只告知一行、不带数字；点开先看有用的数，点亮才揭晓星座，存图默认不带金额', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T09:00'))
+  await page.goto('/')
+  await load(page, run('2026-11-01', 5))
+  await page.reload()
+  const notice = page.locator('.notice')
+  await expect(notice).toContainText('十一月连成了一个星座')
+  await expect(notice).not.toContainText(/\d/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.locator('.notice .text').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('.tally')).toContainText('61.7')
+  await expect(dialog.locator('.share')).toContainText('餐饮')
+  await expect(dialog.locator('.share')).toContainText('100%')
+  await expect(dialog).toContainText('没有上传')
+  await expect(dialog.locator('.aside')).toHaveCount(0)
+  await page.getByText('点一下，连起来看看').click()
+  await expect(dialog.getByRole('img', { name: '餐盘座' })).toBeVisible()
+  await expect(dialog.locator('.aside')).toContainText('综合来看，十一月连成了一只餐盘')
+  const download = page.waitForEvent('download')
+  await expect(dialog.getByLabel('图里带金额')).not.toBeChecked()
+  await btn(page, '保存图片').click()
+  expect((await download).suggestedFilename()).toBe('星图-2026-11.jpg')
+  await btn(page, '关闭').click()
+  await expect(notice).toHaveCount(0)
+  await page.reload()
+  await expect(btn(page, '数据与设置')).toBeVisible()
+  await expect(notice).toHaveCount(0)
+})
+test('隐藏金额时月报不显示金额，也不能写进图里，可在提醒里关掉告知，过了月初不再提', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T09:00'))
+  await page.goto('/')
+  await load(page, run('2026-11-01', 5))
+  await btn(page, '下个月').click()
+  await btn(page, '隐藏金额').click()
+  await page.locator('.notice .text').click()
+  await expect(page.getByRole('dialog').locator('.share')).toBeVisible()
+  await expect(page.getByRole('dialog')).not.toContainText(/61\.7/)
+  await expect(page.getByLabel('图里带金额')).toHaveCount(0)
+  await btn(page, '关闭').click()
+  await btn(page, '数据与设置').click()
+  await page.getByText('记账提醒', { exact: true }).click()
+  await page.getByLabel('月初告诉我上个月的星图画好了').uncheck()
+  await page.evaluate(() => localStorage.removeItem('yl-report'))
+  await page.reload()
+  await expect(btn(page, '数据与设置')).toBeVisible()
+  await expect(page.locator('.notice')).toHaveCount(0)
+  await page.evaluate(() => localStorage.setItem('yl-report-notify', 'on'))
+  await page.reload()
+  await expect(page.locator('.notice')).toBeVisible()
+  await page.clock.setFixedTime(new Date('2026-12-11T09:00'))
+  await page.reload()
+  await expect(btn(page, '数据与设置')).toBeVisible()
+  await expect(page.locator('.notice')).toHaveCount(0)
+})
+test('以前的月份在统计页打开星图，本月还没过完时没有', async ({ page }) => {
+  await page.goto('/?demo=1')
+  await btn(page, '统计').click()
+  const link = page.getByRole('button', { name: '这个月的星图' })
+  await expect(link).toHaveCount(0)
+  await btn(page, '上一月').click()
+  await link.click()
+  await expect(page.getByRole('dialog')).toContainText('月的星图')
+})
+test('连续三十天解锁画面，之前不出现', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-09-29T09:00'))
+  await page.goto('/')
+  await load(page, run('2026-09-01', 29))
+  await btn(page, '切换主题').click()
+  const reward = page.locator('.reward')
+  await expect(page.getByLabel('显示插画')).toBeVisible()
+  await expect(reward).toHaveCount(0)
+  await btn(page, '关闭').click()
+  await page.clock.setFixedTime(new Date('2026-09-30T09:00'))
+  await page.reload()
+  await page.locator('nav .new').click()
+  await page.getByLabel('金额（元）').fill('5')
+  await btn(page, '保存账单').click()
+  await expect(page.locator('.notice')).toContainText('连续 30 天了，有张画给你')
+  await page.locator('.notice .text').click()
+  await expect(page.locator('.unlocked')).toBeVisible()
+  await expect
+    .poll(() => page.locator('.unlocked').evaluate((i: HTMLImageElement) => i.naturalHeight))
+    .toBe(1824)
+  await btn(page, '关闭').click()
+  await expect(page.locator('.notice')).toHaveCount(0)
+  // 之后断了也不会收回
+  await page.clock.setFixedTime(new Date('2026-10-20T09:00'))
+  await page.reload()
+  await btn(page, '切换主题').click()
+  await expect(reward).toContainText('连续 30 天的画')
+})
+test('三天没来会说一句，隔一天不说，当天只说一次', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T09:00'))
+  await page.goto('/')
+  await expect(btn(page, '早餐')).toBeVisible()
+  await page.clock.setFixedTime(new Date('2026-12-03T09:00'))
+  await page.reload()
+  await expect(btn(page, '早餐')).toBeVisible()
+  await expect(page.locator('.say')).toHaveCount(0)
+  await page.clock.setFixedTime(new Date('2026-12-06T09:00'))
+  await page.reload()
+  await expect(page.locator('.say')).toHaveText('三天了。……我没有在数。')
+  await page.reload()
+  await expect(btn(page, '早餐')).toBeVisible()
+  await expect(page.locator('.say')).toHaveCount(0)
+})
+test('每个分类的图形都能连成星座', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T09:00'))
+  await page.goto('/')
+  const names = ['零食', '娱乐', '交通', '自建的']
+  await load(
+    page,
+    names.map((category, i) => ({
+      ...day(`2026-${String(11 - i).padStart(2, '0')}-05`, i),
+      category,
+    })),
+  )
+  await btn(page, '统计').first().click()
+  for (const figure of ['糖果座', '手柄座', '夜车座', '无名座']) {
+    await page.getByText('这个月的星图').click()
+    await page.getByText('点一下，连起来看看').click()
+    await expect(page.getByRole('img', { name: figure })).toBeVisible()
+    await btn(page, '关闭').click()
+    await btn(page, '上一月').click()
+  }
+})

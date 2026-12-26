@@ -12,6 +12,28 @@ test('手机上用快捷模板记账并在离线时重开', async ({ page, conte
   await page.reload()
   await expect(page.getByText('−12.50', { exact: true })).toBeVisible()
 })
+test('先下必需的文件就能离线，其余图片随后在后台补齐', async ({ page, context }) => {
+  await page.goto('/')
+  const cached = () =>
+    page.evaluate(async () => {
+      const [name] = (await caches.keys()).filter((k) => k.endsWith('files'))
+      return name ? (await (await caches.open(name)).keys()).map((r) => r.url) : []
+    })
+  const has = async (part: string) => (await cached()).filter((u) => u.includes(part)).length
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready))
+  expect(await has('-home.webp')).toBe(3)
+  expect(await has('/index.html')).toBe(1)
+  await expect.poll(() => has('-month-'), { timeout: 12000 }).toBe(36)
+  await expect.poll(() => has('-unlock.webp')).toBe(3)
+  await context.setOffline(true)
+  const width = await page.evaluate(async () => {
+    const img = new Image()
+    img.src = './claude-month-6.avif'
+    await img.decode()
+    return img.width
+  })
+  expect(width).toBe(1080)
+})
 test('切换主题不影响示例数据，隐藏金额，退出示例后个人账本为空', async ({ page }) => {
   await page.goto('/?demo=1')
   for (const theme of ['GPT', 'Claude']) {
@@ -84,7 +106,7 @@ test('可预览恢复备份、切换月份并筛选支出', async ({ page }) => 
   await expect(page.getByText('还没有账单')).toBeVisible()
   await page.getByLabel('下个月').click()
   await page.getByLabel('搜索账单').click()
-  await page.getByPlaceholder('搜索分类或备注').fill('超市')
+  await page.getByPlaceholder('搜索分类、备注、对象或场合').fill('超市')
   await expect(page.getByText('没有符合条件的账单')).toBeVisible()
 })
 for (const theme of ['GPT', 'Claude'])
@@ -96,9 +118,11 @@ for (const theme of ['GPT', 'Claude'])
       await page.getByRole('button', { name: '关闭' }).click()
       if (view === '统计') await page.getByRole('button', { name: view, exact: true }).click()
       await page.evaluate(async () => {
-        for (const el of document.querySelectorAll('.world i')) {
+        for (const el of document.querySelectorAll('.world i, .world .cam')) {
+          const src = getComputedStyle(el).backgroundImage.split('"')[1]
+          if (!src) continue
           const img = new Image()
-          img.src = getComputedStyle(el).backgroundImage.split('"')[1]
+          img.src = src
           await img.decode()
         }
       })
@@ -113,7 +137,8 @@ for (const theme of ['GPT', 'Claude'])
               if (el.closest('.primary,.segment') || (width() < 821 && el.closest('nav'))) continue
               const css = getComputedStyle(el)
               const save = (r: DOMRect, icon: boolean) => {
-                if (r.width && r.height)
+                // 首屏以外截不到图，也没有插画
+                if (r.width && r.height && r.bottom <= innerHeight)
                   items.push({
                     label:
                       el.closest('[aria-label]')?.getAttribute('aria-label') + ' ' + el.textContent,
@@ -139,6 +164,10 @@ for (const theme of ['GPT', 'Claude'])
         const style = await page.addStyleTag({
           content: 'header *, main * { visibility:hidden!important; transition:none!important }',
         })
+        // 改完窗口大小要等重绘，否则 WebKit 偶尔截到上一个宽度的画面
+        await page.evaluate(
+          () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+        )
         const png = await page.screenshot({ scale: 'css' })
         await style.evaluate((el) => el.parentNode?.removeChild(el))
         const failures = await page.evaluate(

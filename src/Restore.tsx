@@ -4,6 +4,7 @@ import { listPoints, now, readPoint, readRaw, saveBook, type Point } from './sto
 import type { Book } from './model'
 import { save } from './files'
 import { Modal } from './ui'
+import { Plead } from './Companion'
 
 const when = (time: string) => time.replace('T', ' ')
 function Points({
@@ -27,6 +28,7 @@ function Points({
   if (chosen)
     return (
       <div class="confirm">
+        <Plead />
         <strong>恢复到 {when(chosen.time)}</strong>
         <p>
           整本账本会换成当时的 {chosen.count} 笔

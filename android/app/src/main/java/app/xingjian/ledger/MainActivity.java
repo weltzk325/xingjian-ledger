@@ -14,6 +14,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -43,8 +44,8 @@ public class MainActivity extends Activity {
     private static final String HOME = "https://" + HOST + "/";
     private static final int SAVE = 1, OPEN = 2;
     private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css",
-            "text/css", "svg", "image/svg+xml", "webp", "image/webp", "png", "image/png", "webmanifest",
-            "application/manifest+json");
+            "text/css", "svg", "image/svg+xml", "webp", "image/webp", "avif", "image/avif", "png", "image/png",
+            "webmanifest", "application/manifest+json");
     static boolean visible;
 
     private FrameLayout frame;
@@ -171,7 +172,10 @@ public class MainActivity extends Activity {
             if (file != null && pending != null)
                 // wt：覆盖已有文件时先清空，避免旧内容残留在末尾
                 try (OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
-                    out.write(pending.getBytes(StandardCharsets.UTF_8));
+                    // 图片以 data: 网址传过来，其余是文本
+                    out.write(pending.startsWith("data:image/")
+                            ? Base64.decode(pending.substring(pending.indexOf(',') + 1), Base64.DEFAULT)
+                            : pending.getBytes(StandardCharsets.UTF_8));
                     ok = true;
                 } catch (IOException | RuntimeException e) {
                     Toast.makeText(this, "没有保存成功，请换个位置再试", Toast.LENGTH_LONG).show();

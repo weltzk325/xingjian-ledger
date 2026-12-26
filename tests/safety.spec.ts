@@ -168,6 +168,7 @@ test('新版本就绪后提示，点击才切换', async ({ page }) => {
     }
   })
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  await page.addInitScript(() => localStorage.setItem('yl-guide', '1'))
   try {
     await page.goto(`http://127.0.0.1:${(server.address() as any).port}/`)
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)

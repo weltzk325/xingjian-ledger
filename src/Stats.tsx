@@ -6,6 +6,7 @@ import { now } from './storage'
 import { Modal, money, Badge } from './ui'
 import { Donut } from './Donut'
 import { hues, slices } from './slices'
+import { people } from './gifts'
 
 type Point = ReturnType<typeof trend>[number]
 export function Plot({
@@ -145,11 +146,17 @@ export function Details({
   hide: boolean
 }) {
   const [limit, more] = useState(40)
+  const year = now().slice(0, 5)
   const total = summary(detail.entries)
   return (
     <Modal title={detail.name} close={close}>
       <p>
-        {detail.entries.length} 笔 · {hide ? '••••' : '¥ ' + money(total.expense + total.income)}
+        {detail.entries.length} 笔 ·{' '}
+        {hide
+          ? '••••'
+          : total.expense && total.income
+            ? `收 ¥ ${money(total.income)} · 支 ¥ ${money(total.expense)}`
+            : '¥ ' + money(total.expense + total.income)}
       </p>
       {detail.entries.length === 0 && <p>该时段没有记录。</p>}
       {detail.entries.slice(0, limit).map((r) => (
@@ -164,7 +171,11 @@ export function Details({
           <Badge item={r} />
           <div>
             <strong>{r.note || r.category}</strong>
-            <small>{r.date.slice(5, 10)}</small>
+            <small>
+              {[r.person, r.occasion, r.date.slice(r.date.startsWith(year) ? 5 : 0, 10)]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
           </div>
           <b>{hide ? '••••' : (r.kind === '支出' ? '−' : '+') + money(r.amount)}</b>
           <ChevronRight size={14} />
@@ -178,18 +189,80 @@ export function Details({
     </Modal>
   )
 }
+/** 人情往来要跨年看，所以按全部记录汇总，不随上方的时间段变化。 */
+function Gifts({
+  entries,
+  hide,
+  show,
+}: {
+  entries: Entry[]
+  hide: boolean
+  show: (d: Drill) => void
+}) {
+  const [all, expand] = useState(false)
+  const list = useMemo(() => people(entries), [entries])
+  if (!list.length) return null
+  const amount = (n: number) => (hide ? '••••' : money(n))
+  const signed = (n: number) => (hide ? '••••' : (n > 0 ? '+' : '') + money(n))
+  const sum = (key: 'given' | 'received' | 'net') => list.reduce((s, p) => s + p[key], 0)
+  return (
+    <section class="gifts">
+      <div class="heading">
+        <h2>人情净额</h2>
+        <small>全部时间</small>
+      </div>
+      <p>
+        收礼 {amount(sum('received'))} − 随礼 {amount(sum('given'))} ={' '}
+        <b class={sum('net') > 0 ? 'positive' : ''}>{signed(sum('net'))}</b>
+      </p>
+      {list.slice(0, all ? undefined : 5).map((p) => (
+        <button
+          key={p.name}
+          class="row"
+          onClick={() =>
+            show({
+              name: (p.name || '未写对象') + ' · 人情往来',
+              entries: [...p.entries].sort((a, b) => b.date.localeCompare(a.date)),
+            })
+          }
+        >
+          <div>
+            <strong>{p.name || '未写对象'}</strong>
+            <small>
+              {[
+                p.received > 0 && '收 ' + amount(p.received),
+                p.given > 0 && '随 ' + amount(p.given),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
+          </div>
+          <b class={p.net > 0 ? 'positive' : ''}>{signed(p.net)}</b>
+          <ChevronRight size={15} />
+        </button>
+      ))}
+      {list.length > 5 && (
+        <button class="text" onClick={() => expand(!all)}>
+          {all ? '收起' : `查看全部 ${list.length} 人`}
+        </button>
+      )}
+    </section>
+  )
+}
 export function Statistics({
   entries,
   hide,
   toggle,
   edit,
   month,
+  report,
 }: {
   entries: Entry[]
   hide: boolean
   toggle: () => void
   edit: (e: Entry) => void
   month: string
+  report: (month: string) => void
 }) {
   const today = now().slice(0, 10)
   const [anchor, change] = useState(today.startsWith(month) ? today : month + '-01')
@@ -293,8 +366,14 @@ export function Statistics({
             查看全部 {selected.length} 笔{kind}
             <ChevronRight size={16} />
           </button>
+          {unit === '月' && p.end < today && !!rows.length && (
+            <button class="all-items text" onClick={() => report(p.start.slice(0, 7))}>
+              这个月的星图
+              <ChevronRight size={16} />
+            </button>
+          )}
         </section>
-        <section>
+        <section class="parts">
           <div class="heading">
             <h2>{kind}构成</h2>
             <small>按分类</small>
@@ -336,6 +415,7 @@ export function Statistics({
             </button>
           ))}
         </section>
+        <Gifts entries={entries} hide={hide} show={show} />
       </div>
       {detail && <Details detail={detail} close={() => show(undefined)} edit={edit} hide={hide} />}
     </div>

@@ -18,7 +18,19 @@ export function csv(book: Book) {
     '\uFEFF' +
     Papa.unparse(
       [
-        ['日期', '时间', '收支', '分类', '金额(元)', '金额(分)', '备注', '来源', '记录ID'],
+        [
+          '日期',
+          '时间',
+          '收支',
+          '分类',
+          '金额(元)',
+          '金额(分)',
+          '备注',
+          '来源',
+          '记录ID',
+          '对象',
+          '场合',
+        ],
         ...book.entries.map((e) => [
           ...e.date.split('T'),
           e.kind,
@@ -28,6 +40,8 @@ export function csv(book: Book) {
           e.note,
           e.source,
           e.id,
+          e.person ?? '',
+          e.occasion ?? '',
         ]),
       ],
       { escapeFormulae: /^[\s\u0000]*[=+@\-＝＋＠－\t\r]/ },

@@ -34,7 +34,11 @@ test('旧备份没有预算仍可恢复，合并时本机预算优先，坏预�
     assert.throws(() => validate({ ...fresh(), budget } as never))
 })
 test('旧主题并入两个整体主题，旧的无图选择变为关闭插画', () => {
-  const look = (saved: Record<string, string>) => readLook((key) => saved[key] ?? null)
+  const look = (saved: Record<string, string>) => {
+    const { talk, ...rest } = readLook((key) => saved[key] ?? null)
+    assert.equal(talk, true)
+    return rest
+  }
   assert.deepEqual(look({}), { theme: 'gpt', art: true })
   assert.deepEqual(look({ 'yl-theme': 'dragon' }), { theme: 'gpt', art: true })
   assert.deepEqual(look({ 'yl-theme': 'plain' }), { theme: 'gpt', art: false })

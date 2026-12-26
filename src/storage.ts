@@ -1,5 +1,5 @@
 import { openDB } from 'idb'
-import { fresh, validate, type Book } from './model'
+import { fresh, upgrade, validate, type Book } from './model'
 export interface Snapshot {
   revision: number
   book: Book
@@ -32,8 +32,9 @@ async function using<T>(work: (db: Awaited<ReturnType<typeof database>>) => Prom
 export function loadBook(): Promise<Snapshot> {
   return using(async (db) => {
     const value: Snapshot | undefined = await db.get('local', 'ledger')
-    if (value) validate(value.book)
-    return value ?? { revision: 0, book: fresh() }
+    return value
+      ? { ...value, book: upgrade(validate(value.book)) }
+      : { revision: 0, book: fresh() }
   })
 }
 class Conflict extends Error {}
@@ -91,7 +92,7 @@ export function listPoints(): Promise<Point[]> {
   return using(async (db) => (await db.get('local', 'points')) ?? [])
 }
 export function readPoint(id: string): Promise<Book> {
-  return using(async (db) => validate(await db.get('local', 'point:' + id)))
+  return using(async (db) => upgrade(validate(await db.get('local', 'point:' + id))))
 }
 /** 账本无法通过校验时，取出原始内容供导出，不做任何改写。 */
 export function readRaw(): Promise<Snapshot | undefined> {

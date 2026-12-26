@@ -2,6 +2,7 @@ import { useState, useEffect } from 'preact/hooks'
 import {
   Bell,
   CalendarPlus,
+  Compass,
   ChevronRight,
   Pencil,
   Plus,
@@ -11,7 +12,7 @@ import {
 } from 'lucide-preact'
 import { now } from './storage'
 import { cents, validate, type Book } from './model'
-import { revise } from './options'
+import { revise, type Scope } from './options'
 import { calendarFile, defaultReminder, due, nextAt, type Reminder } from './reminders'
 import { native } from './native'
 import { save as download } from './files'
@@ -19,6 +20,8 @@ import { Modal, Badge, money } from './ui'
 import type { Commit } from './Editor'
 import { Backup } from './Backup'
 import { RestorePoints } from './Restore'
+import { Guide } from './Guide'
+import { Plead } from './Companion'
 
 const key = 'yl-reminder'
 function readReminder() {
@@ -89,10 +92,14 @@ export function useReminder(demo: boolean, blocked: boolean) {
 
 function Schedule({
   initial,
+  tellReport,
+  setTellReport,
   save,
   close,
 }: {
   initial: Reminder
+  tellReport: boolean
+  setTellReport: (on: boolean) => void
   save: (next: Reminder) => void
   close: () => void
 }) {
@@ -135,6 +142,14 @@ function Schedule({
           ? '到点会收到系统通知，不用一直开着应用。系统为了省电，可能晚十分钟左右，手机长时间不动时会更晚。'
           : '按本机时间在页面内弹窗。若错过，当天再次打开时补提醒。关闭网页后没有后台推送。'}
       </p>
+      <label class="toggle">
+        <input
+          type="checkbox"
+          checked={tellReport}
+          onChange={(e) => setTellReport(e.currentTarget.checked)}
+        />
+        月初告诉我上个月的星图画好了
+      </label>
       <div class="actions">
         <button class="soft" onClick={() => test(true)}>
           预览弹窗
@@ -167,15 +182,19 @@ function Schedule({
 function Manage({ book, commit, close }: { book: Book; commit: Commit; close: () => void }) {
   const [old, select] = useState<string>()
   const [name, change] = useState('')
+  const [scope, aim] = useState<Scope>('支出')
   const [deleting, remove] = useState(false)
   const [move, target] = useState('')
   const [error, warn] = useState('')
   const values = book.categories
+  const scopeOf = (c: string): Scope =>
+    book.kinds && Object.hasOwn(book.kinds, c) ? book.kinds[c] : '通用'
   const count = book.entries.filter((e) => e.category === old).length
   const used = book.presets.filter((e) => e.category === old).length
   function edit(value?: string) {
     select(value)
     change(value ?? '')
+    aim(value ? scopeOf(value) : '支出')
     remove(false)
     target('')
     warn('')
@@ -183,7 +202,7 @@ function Manage({ book, commit, close }: { book: Book; commit: Commit; close: ()
   function save() {
     try {
       if (!deleting && !name.trim()) throw Error('请输入名称')
-      const next = revise(book, old ?? '', deleting ? '' : name, move)
+      const next = revise(book, old ?? '', deleting ? '' : name, move, scope)
       void commit(
         next,
         deleting ? '分类已删除' : '分类已保存',
@@ -197,6 +216,7 @@ function Manage({ book, commit, close }: { book: Book; commit: Commit; close: ()
   if (old !== undefined)
     return (
       <Modal title={(deleting ? '删除' : old ? '编辑' : '添加') + '分类'} close={() => edit()}>
+        {deleting && <Plead />}
         {deleting ? (
           <p>
             确认删除「{old}」？{count + used > 0 && '请先指定转移目标。'}
@@ -210,6 +230,15 @@ function Manage({ book, commit, close }: { book: Book; commit: Commit; close: ()
             value={name}
             onInput={(e) => change(e.currentTarget.value)}
           />
+        )}
+        {!deleting && (
+          <div class="segment" role="group" aria-label="用于">
+            {(['支出', '收入', '通用'] as const).map((s) => (
+              <button aria-pressed={scope === s} onClick={() => aim(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
         )}
         {old && (
           <p>
@@ -259,16 +288,24 @@ function Manage({ book, commit, close }: { book: Book; commit: Commit; close: ()
         <Plus size={17} />
         添加分类
       </button>
-      <div class="option-list">
-        {values.map((v) => (
-          <button aria-label={'编辑' + v} onClick={() => edit(v)}>
-            <Badge item={{ category: v, note: '' }} />
-            <span>{v}</span>
-            <small>编辑</small>
-            <Pencil size={16} />
-          </button>
-        ))}
-      </div>
+      {(['支出', '收入', '通用'] as const).map((s) => {
+        const group = values.filter((v) => scopeOf(v) === s)
+        return (
+          !!group.length && (
+            <div class="option-list" key={s}>
+              <h3>{s === '通用' ? '收支通用' : s}</h3>
+              {group.map((v) => (
+                <button aria-label={'编辑' + v} onClick={() => edit(v)}>
+                  <Badge item={{ category: v, note: '' }} />
+                  <span>{v}</span>
+                  <small>编辑</small>
+                  <Pencil size={16} />
+                </button>
+              ))}
+            </div>
+          )
+        )
+      })}
     </Modal>
   )
 }
@@ -319,13 +356,26 @@ type Props = Parameters<typeof Backup>[0] & {
   saveReminder: (r: Reminder) => void
   shortcuts: () => void
   hide: boolean
+  /** 还没看过功能指南。 */
+  fresh: boolean
+  learned: () => void
+  tour: () => void
+  tellReport: boolean
+  setTellReport: (on: boolean) => void
 }
 export function Preferences(props: Props) {
-  const [part, open] = useState<'category' | 'reminder' | 'budget' | 'points'>()
+  const [part, open] = useState<'category' | 'reminder' | 'budget' | 'points' | 'guide'>()
   if (part === 'reminder')
     return (
-      <Schedule initial={props.reminder} save={props.saveReminder} close={() => open(undefined)} />
+      <Schedule
+        tellReport={props.tellReport}
+        setTellReport={props.setTellReport}
+        initial={props.reminder}
+        save={props.saveReminder}
+        close={() => open(undefined)}
+      />
     )
+  if (part === 'guide') return <Guide close={() => open(undefined)} tour={props.tour} />
   if (part === 'budget')
     return <Budget book={props.book} commit={props.commit} close={() => open(undefined)} />
   if (part === 'points')
@@ -342,6 +392,17 @@ export function Preferences(props: Props) {
   return (
     <Backup {...props} points={() => open('points')}>
       <div class="option-list">
+        <button
+          onClick={() => {
+            props.learned()
+            open('guide')
+          }}
+        >
+          <Compass />
+          <span>功能指南</span>
+          <small>{props.fresh ? '有新功能' : '每项怎么用'}</small>
+          <ChevronRight />
+        </button>
         <button onClick={() => open('reminder')}>
           <Bell />
           <span>记账提醒</span>
@@ -359,7 +420,7 @@ export function Preferences(props: Props) {
         <button onClick={() => open('category')}>
           <Tags />
           <span>分类管理</span>
-          <small>改名与删除</small>
+          <small>支出、收入与改名</small>
           <ChevronRight />
         </button>
         <button onClick={props.shortcuts}>

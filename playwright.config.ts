@@ -14,6 +14,13 @@ export default defineConfig({
     hasTouch: true,
     locale: 'zh-CN',
     contextOptions: { reducedMotion: 'reduce' },
+    // 默认当作已看过新手引导，引导本身在 guide.spec.ts 里单独测
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: 'http://127.0.0.1:4182', localStorage: [{ name: 'yl-guide', value: '1' }] },
+      ],
+    },
   },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' } },

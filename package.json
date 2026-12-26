@@ -1,6 +1,6 @@
 {
   "name": "xingjian-ledger",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "离线的个人记账应用，安卓与网页可用",
   "license": "MIT",
   "private": true,

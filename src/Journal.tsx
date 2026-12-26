@@ -32,7 +32,7 @@ export function Journal({
   const match = rows.filter(
     (e) =>
       (kind === '全部' || kind === e.kind) &&
-      [e.category, e.note]
+      [e.category, e.note, e.person, e.occasion]
         .join(' ')
         .toLowerCase()
         .includes(query?.trim().toLowerCase() ?? ''),
@@ -85,7 +85,7 @@ export function Journal({
         <input
           type="search"
           autoFocus
-          placeholder="搜索分类或备注"
+          placeholder="搜索分类、备注、对象或场合"
           value={query}
           onInput={(e) => search(e.currentTarget.value)}
         />
@@ -124,8 +124,14 @@ export function Journal({
               <div>
                 <strong>{e.note || e.category}</strong>
                 <small>
-                  {e.note && e.category + ' · '}
-                  {e.date.slice(11)}
+                  {[
+                    e.note && e.note !== e.category && e.category,
+                    e.person,
+                    e.occasion,
+                    e.date.slice(11),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </small>
               </div>
               <b class={e.kind === '收入' ? 'positive' : ''}>

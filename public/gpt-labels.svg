@@ -1,0 +1,371 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="192" height="336" viewBox="0 0 192 336"
+     fill="none" stroke="#dbe8f8" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+  <style>
+    .orbit { stroke: #8fb4dc; stroke-width: 1; opacity: .45 }
+    .detail { stroke: #8fb4dc; stroke-width: 1.1; opacity: .7 }
+    .glass { fill: #9cc4f0; fill-opacity: .08 }
+  </style>
+  <defs>
+    <circle id="node" r="1.5" fill="#f2f7ff" stroke="none"/>
+    <path id="star" fill="#ffdf9a" stroke="none"
+          d="M0 -4.8 Q.65 -.65 4.8 0 Q.65 .65 0 4.8 Q-.65 .65 -4.8 0 Q-.65 -.65 0 -4.8Z"/>
+  </defs>
+
+  <g id="phone" transform="translate(0 0)">
+    <path class="orbit" d="M36.7 11.5A25.1 7 -28 0 1 36.6 24.5M11.3 36.5A25.1 7 -28 0 1 11.4 23.5"/>
+    <path class="detail" d="M11.5 15L20 21L36.5 12M20 21L26 28L36.5 24M26 28L11.5 35"/>
+    <path class="glass" d="M16 4H32Q36.5 4 36.5 8.5V39.5Q36.5 44 32 44H16Q11.5 44 11.5 39.5V8.5Q11.5 4 16 4Z"/>
+    <path d="M21 8H27M20 39.5H28"/>
+    <use xlink:href="#node" x="16" y="4"/>
+    <use xlink:href="#node" x="36.5" y="12"/>
+    <use xlink:href="#node" x="20" y="21"/>
+    <use xlink:href="#node" x="11.5" y="35"/>
+    <use xlink:href="#node" x="32" y="44"/>
+    <use xlink:href="#star" x="26" y="28"/>
+  </g>
+
+  <g id="laptop" transform="translate(48 0)">
+    <path class="orbit" d="M33.3 8.8A28.65 7 -40 0 1 41.2 16.8M12.9 40.2A28.65 7 -40 0 1 2.5 37.7"/>
+    <path class="detail" d="M3 37H45M20 34H28M7 25L17 16L24 21L41 11M17 16L13 9M24 21L34 30"/>
+    <path class="glass" d="M7 30V11Q7 9 9 9H39Q41 9 41 11V30Z"/>
+    <path d="M7 30L2.5 37Q3 40 7 40H41Q45 40 45.5 37L41 30"/>
+    <use xlink:href="#node" x="9" y="9"/>
+    <use xlink:href="#node" x="17" y="16"/>
+    <use xlink:href="#node" x="7" y="30"/>
+    <use xlink:href="#node" x="41" y="30"/>
+    <use xlink:href="#node" x="41" y="40"/>
+    <use xlink:href="#star" x="24" y="21"/>
+  </g>
+
+  <g id="shirt" transform="translate(96 0)">
+    <path class="orbit" d="M37.1 8.5A27.22 7 -36 0 1 43.1 16M12.8 38.7A27.22 7 -36 0 1 12.9 23.9"/>
+    <path class="detail" d="M5 16L13 20L17 6M43 16L35 20L31 6M13 38H35M13 31L24 25L35 31M24 25V12"/>
+    <path class="glass" d="M17 6Q18 12 24 12Q30 12 31 6L40 10L45 20L37 24L35 20V42H13V20L11 24L3 20L8 10Z"/>
+    <use xlink:href="#node" x="17" y="6"/>
+    <use xlink:href="#node" x="31" y="6"/>
+    <use xlink:href="#node" x="13" y="20"/>
+    <use xlink:href="#node" x="35" y="20"/>
+    <use xlink:href="#node" x="13" y="42"/>
+    <use xlink:href="#star" x="24" y="25"/>
+  </g>
+
+  <g id="shoe" transform="translate(144 0)">
+    <path class="orbit" d="M24.8 14.6A28.26 7 -39 0 1 35 23.6M17.5 37.2A28.26 7 -39 0 1 3.3 35.8"/>
+    <path class="detail" d="M6 15L13 23L18 16M13 23L8 30M13 23L24 31.5L32 22M32 22L37 32.5"/>
+    <path class="glass" d="M4 28L6 15Q6.5 13 8.5 15Q13 20 18 16L21 11L32 22Q34 24 40 25Q45 26 45 32Q45 37 38 37H6Q3 37 3 34Z"/>
+    <path d="M4 30Q12 29 24 31.5Q37 34 45 31M25 15L21 19M29 19L25 23"/>
+    <use xlink:href="#node" x="6" y="15"/>
+    <use xlink:href="#node" x="21" y="11"/>
+    <use xlink:href="#node" x="32" y="22"/>
+    <use xlink:href="#node" x="24" y="31.5"/>
+    <use xlink:href="#node" x="38" y="37"/>
+    <use xlink:href="#star" x="13" y="23"/>
+  </g>
+
+  <g id="handbag" transform="translate(0 48)">
+    <path class="orbit" d="M32 9.6A28.65 7 -40 0 1 39.5 18.7M10.9 41.2A28.65 7 -40 0 1 5.5 33"/>
+    <path class="detail" d="M9 41L13 25M39 41L35 25M15 17V21M33 17V21M13 25L24 41L35 25"/>
+    <path class="glass" d="M9 17H39L43 36Q44 41 39 41H9Q4 41 5 36Z"/>
+    <path d="M15 17V14A9 9 0 0 1 33 14V17M9 17L13 25L24 28L35 25L39 17"/>
+    <use xlink:href="#node" x="9" y="17"/>
+    <use xlink:href="#node" x="39" y="17"/>
+    <use xlink:href="#node" x="13" y="25"/>
+    <use xlink:href="#node" x="39" y="41"/>
+    <use xlink:href="#star" x="24" y="28"/>
+  </g>
+
+  <g id="lipstick" transform="translate(48 48)">
+    <path class="orbit" d="M32.8 20.3A23.99 7 22 0 1 28.4 33M13.5 26.8A23.99 7 22 0 1 21.4 15.6"/>
+    <g transform="translate(4 0) rotate(27 20 24)">
+      <path class="detail" d="M12 28H28M15.5 11Q21.5 11 24.5 2.5M14 20H26M12 42L20 34L28 38M20 34L16 28"/>
+      <path class="glass" d="M12 24H28V42H12Z"/>
+      <path d="M14 24V16H26V24M15.5 16V11Q15.5 8.5 17.5 6.5L22.5 1.5Q24.5 -.5 24.5 2.5V16"/>
+      <use xlink:href="#node" x="12" y="24"/>
+      <use xlink:href="#node" x="26" y="16"/>
+      <use xlink:href="#node" x="28" y="42"/>
+      <use xlink:href="#node" x="15.5" y="11"/>
+    </g>
+    <use xlink:href="#star" x="19.5" y="33"/>
+  </g>
+
+  <g id="hotpot" transform="translate(96 48)">
+    <path class="orbit" d="M31 13.4A24.89 7 -27 0 1 39.8 22.2M14.6 35.4A24.89 7 -27 0 1 5 28.6"/>
+    <path class="detail" d="M8.5 23Q24 26 39.5 23M11 30L24 30L30 37M24 30L34 19M18 37L24 30"/>
+    <path class="glass" d="M8 19H40Q39 34 30 37H18Q9 34 8 19Z"/>
+    <path d="M8.4 23H3Q3 30 10.6 30M39.6 23H45Q45 30 37.4 30M18 37L16 41H32L30 37M16 15C12 11 20 10 16 6M24 13C20 9 28 8 24 4M32 15C28 11 36 10 32 6"/>
+    <use xlink:href="#node" x="8" y="19"/>
+    <use xlink:href="#node" x="40" y="19"/>
+    <use xlink:href="#node" x="18" y="37"/>
+    <use xlink:href="#node" x="37" y="30"/>
+    <use xlink:href="#star" x="24" y="29"/>
+  </g>
+
+  <g id="boba" transform="translate(144 48)">
+    <path class="orbit" d="M33.8 11.4A25.79 7 -31 0 1 36.3 24.1M13.2 36.9A25.79 7 -31 0 1 11.7 23.9"/>
+    <path class="detail" d="M12 23Q18 21 24 23T36 23M24 10L17 22M29 10L25 17M36 23L27 24L29.5 33.7"/>
+    <path class="glass" d="M11 17H37L34 43H14Z"/>
+    <path d="M9 17H11M37 17H39M12 17Q12 10 20 10H28Q36 10 36 17M24 10L28 3H33L29 10"/>
+    <circle cx="18.5" cy="35.5" r="1.8"/>
+    <circle cx="24" cy="32" r="1.8"/>
+    <circle cx="29.5" cy="35.5" r="1.8"/>
+    <circle cx="24" cy="38.5" r="1.8"/>
+    <use xlink:href="#node" x="11" y="17"/>
+    <use xlink:href="#node" x="37" y="17"/>
+    <use xlink:href="#node" x="14" y="43"/>
+    <use xlink:href="#node" x="34" y="43"/>
+    <use xlink:href="#star" x="27" y="24"/>
+  </g>
+
+  <g id="cake" transform="translate(0 96)">
+    <path class="orbit" d="M26.7 13.3A28.26 7 -39 0 1 40.2 18.3M14.2 39.1A28.26 7 -39 0 1 5.8 32.1"/>
+    <path class="detail" d="M6 33H42M12 28L18 33L12 39M36 28L30 33L36 39"/>
+    <path class="glass" d="M6 39V22Q6 18 10 18H38Q42 18 42 22V39Z"/>
+    <path d="M3 39H6M42 39H45M6 24Q12 32 18 24Q24 32 30 24Q36 32 42 24M21.5 18V11H26.5V18M24 11C20 10 20.5 7 24 3C27.5 7 28 10 24 11Z"/>
+    <use xlink:href="#node" x="10" y="18"/>
+    <use xlink:href="#node" x="38" y="18"/>
+    <use xlink:href="#node" x="6" y="39"/>
+    <use xlink:href="#node" x="30" y="24"/>
+    <use xlink:href="#star" x="24" y="33"/>
+  </g>
+
+  <g id="apple" transform="translate(48 96)">
+    <path class="orbit" d="M30.7 13.3A25.1 7 -28 0 1 41.5 20.5M9.8 36.9A25.1 7 -28 0 1 6.3 27.7"/>
+    <path class="detail" d="M12 25Q12 20 17 19M19 42L24 30L29 42M24 30L35 22L41 30M24 16L35 22"/>
+    <path class="glass" d="M24 16C13 9 3 17 7 30C9 37 14 44 19 42Q24 39 29 42C34 44 39 37 41 30C45 17 35 9 24 16Z"/>
+    <path d="M24 16Q24 9 18 5M23.5 12Q24 3 36 3Q34 11 23.5 12Z"/>
+    <use xlink:href="#node" x="24" y="16"/>
+    <use xlink:href="#node" x="7" y="30"/>
+    <use xlink:href="#node" x="35" y="22"/>
+    <use xlink:href="#node" x="29" y="42"/>
+    <use xlink:href="#star" x="24" y="30"/>
+  </g>
+
+  <g id="wineglass" transform="translate(96 96)">
+    <path class="orbit" d="M37.3 11.3A25.1 7 -28 0 1 36.5 24.5M23.8 31.9A25.1 7 -28 0 1 11.1 23.8"/>
+    <path class="detail" d="M17 5L15 13L24 30L32 16L29 5M15 42L24 38L33 42"/>
+    <path class="glass" d="M12 5H36L38 15C40 25 32 30 24 30C16 30 8 25 10 15Z"/>
+    <path d="M24 30V42M15 42H33M10 15C19 9 29 20 38 15"/>
+    <use xlink:href="#node" x="12" y="5"/>
+    <use xlink:href="#node" x="38" y="15"/>
+    <use xlink:href="#node" x="24" y="30"/>
+    <use xlink:href="#node" x="33" y="42"/>
+    <use xlink:href="#star" x="24" y="21"/>
+  </g>
+
+  <g id="cat" transform="translate(144 96)">
+    <path class="orbit" d="M28.2 14A25.55 7 -30 0 1 34.3 25.7M14.9 36A25.55 7 -30 0 1 13.8 22.2"/>
+    <path class="detail" d="M14 22L20 24L29 19M15 30L20 24L26 32L36 33M23 9L28 15M11 17L4 18M12 19L7 23"/>
+    <path class="glass" d="M12 12L12 5L18 9Q21 8 23 9L29 4L28 15C28 21 36 23 36 33Q36 41 28 41H11Q10 37 15 37L15 30Q13 27 14 22Q8 21 6 16L10 14Z"/>
+    <path d="M20 41Q18 33 26 32M28 41C39 44 46 37 42 30Q39 25 43 22"/>
+    <use xlink:href="#node" x="12" y="5"/>
+    <use xlink:href="#node" x="14" y="15"/>
+    <use xlink:href="#node" x="28" y="15"/>
+    <use xlink:href="#node" x="26" y="32"/>
+    <use xlink:href="#node" x="43" y="22"/>
+    <use xlink:href="#star" x="20" y="24"/>
+  </g>
+
+  <g id="dog" transform="translate(0 144)">
+    <path class="orbit" d="M33.9 21.1A24.32 7 24 0 1 33.1 34.6M12.2 25.7A24.32 7 24 0 1 16.5 13.8"/>
+    <path class="detail" d="M16 22L26 26L32 24M41 14L41 17L44 17M16 31L26 26L33 37"/>
+    <path class="glass" d="M32 21Q31 26 33 30V37Q38 37 38 41H15Q8 41 9 33Q10 27 17 21Q14 18 18 11Q21 5 28 6Q35 6 36 13L44 14Q44 21 37 21Z"/>
+    <path d="M17 21C22 25 29 21 25 10M25.5 39V30M16 31Q23 30 22 37Q26 37 26 41M9.2 37Q2 35 4 24Q6 29 10 30"/>
+    <use xlink:href="#node" x="28" y="6"/>
+    <use xlink:href="#node" x="32" y="13"/>
+    <use xlink:href="#node" x="44" y="14"/>
+    <use xlink:href="#node" x="16" y="31"/>
+    <use xlink:href="#node" x="38" y="41"/>
+    <use xlink:href="#star" x="25.5" y="26"/>
+  </g>
+
+  <g id="flower" transform="translate(48 144)">
+    <path class="orbit" d="M36.8 10.8A25.55 7 -30 0 1 35.5 24.9M9.1 37.7A25.55 7 -30 0 1 13.5 22.4"/>
+    <path class="detail" d="M17.5 11L24 18L30.5 11M14 22L24 18L34 22M24 18V27M7 34L18 40M41 32L31 37"/>
+    <path class="glass" d="M17.5 11C17 1 31 1 30.5 11C40 7 44 20 34 22C40 30 28 35 24 27C20 35 8 30 14 22C4 20 8 7 17.5 11Z"/>
+    <path d="M24 27V44M24 43Q12 45 7 34Q19 34 24 43ZM24 40Q29 31 41 32Q36 42 24 40Z"/>
+    <use xlink:href="#node" x="17.5" y="11"/>
+    <use xlink:href="#node" x="34" y="22"/>
+    <use xlink:href="#node" x="24" y="27"/>
+    <use xlink:href="#node" x="7" y="34"/>
+    <use xlink:href="#node" x="41" y="32"/>
+    <use xlink:href="#star" x="24" y="18"/>
+  </g>
+
+  <g id="bicycle" transform="translate(96 144)">
+    <path class="orbit" d="M32.1 9.8A28.26 7 -39 0 1 37.3 21.4M28.4 29.4A28.26 7 -39 0 1 3.9 34.8"/>
+    <path class="detail" d="M11 30L5 24M11 30L8 38M11 30L17 36M37 30L45 27M37 30L33 37.5M37 30L43 36M23 30L21 35H25"/>
+    <circle class="glass" cx="11" cy="30" r="8.5"/>
+    <circle class="glass" cx="37" cy="30" r="8.5"/>
+    <path d="M11 30L18 18H33.4L23 30ZM23 30L15.5 12M12 12H19M37 30L31 10H38Q42 10 39 14"/>
+    <use xlink:href="#node" x="11" y="30"/>
+    <use xlink:href="#node" x="37" y="30"/>
+    <use xlink:href="#node" x="18" y="18"/>
+    <use xlink:href="#node" x="31" y="10"/>
+    <use xlink:href="#star" x="23" y="30"/>
+  </g>
+
+  <g id="car" transform="translate(144 144)">
+    <path class="orbit" d="M29.2 12.1A27.55 7 -37 0 1 38.5 20.7M24.6 32.2A27.55 7 -37 0 1 5.2 32.1"/>
+    <path class="detail" d="M4 24H8M40 25H45M18 32L24 25L30 32M24 25L22 20M8 20L13 27M36 20L35 27"/>
+    <path class="glass" d="M4 32V22L8 20L14 12Q15 11 18 11H26Q28 11 30 13L36 20L42 22Q45 23 45 27V32H40M30 32H18M8 32H4"/>
+    <circle class="glass" cx="13" cy="32" r="5"/>
+    <circle class="glass" cx="35" cy="32" r="5"/>
+    <path d="M8 20H36M22 11V20"/>
+    <use xlink:href="#node" x="8" y="20"/>
+    <use xlink:href="#node" x="22" y="11"/>
+    <use xlink:href="#node" x="36" y="20"/>
+    <use xlink:href="#node" x="13" y="32"/>
+    <use xlink:href="#node" x="35" y="32"/>
+    <use xlink:href="#star" x="24" y="26"/>
+  </g>
+
+  <g id="bed" transform="translate(0 192)">
+    <path class="orbit" d="M20.6 17.9A26.32 7 -33 0 1 41.7 18.7M24.1 32.2A26.32 7 -33 0 1 3.9 32.2"/>
+    <path class="detail" d="M19 25H44M7 32L12 25L19 32M19 18L29 25L38 18M29 25L34 32"/>
+    <path class="glass" d="M4 25H19V18H38Q44 18 44 24V32H4Z"/>
+    <path d="M4 25V10M4 32V38M44 38V32M4 25Q5 15 11 17Q16 18 16 25"/>
+    <use xlink:href="#node" x="4" y="10"/>
+    <use xlink:href="#node" x="4" y="25"/>
+    <use xlink:href="#node" x="19" y="18"/>
+    <use xlink:href="#node" x="44" y="32"/>
+    <use xlink:href="#star" x="29" y="25"/>
+  </g>
+
+  <g id="clapperboard" transform="translate(48 192)">
+    <path class="orbit" d="M40 6.1A28.26 7 -39 0 1 39.6 18.9M9.9 41.2A28.26 7 -39 0 1 5.8 32.1"/>
+    <path class="detail" d="M6 26L16 33L9 41M16 33L26 33.5L36 29L42 35M26 33.5L32 41"/>
+    <path class="glass" d="M6 19H42V38Q42 41 39 41H9Q6 41 6 38ZM6 19L4 12L39 3L41 10Z"/>
+    <path d="M6 26H42M14 19L9 26M26 19L21 26M38 19L33 26M12 10L18 16M23.5 7L29.5 13"/>
+    <use xlink:href="#node" x="6" y="19"/>
+    <use xlink:href="#node" x="39" y="3"/>
+    <use xlink:href="#node" x="42" y="26"/>
+    <use xlink:href="#node" x="16" y="33"/>
+    <use xlink:href="#star" x="26" y="33.5"/>
+  </g>
+
+  <g id="microphone" transform="translate(96 192)">
+    <path class="orbit" d="M33.2 12.4A25.1 7 -28 0 1 38.1 23.3M17.6 34.6A25.1 7 -28 0 1 10.1 24.5"/>
+    <path class="detail" d="M15 13H20M15 18H20M33 13H28M33 18H28M15 22L24 26L33 22M24 26V31"/>
+    <path class="glass" d="M15 13A9 9 0 0 1 33 13V22A9 9 0 0 1 15 22Z"/>
+    <path d="M10 20V22A14 14 0 0 0 38 22V20M24 36V43M16 43H32"/>
+    <use xlink:href="#node" x="15" y="13"/>
+    <use xlink:href="#node" x="33" y="22"/>
+    <use xlink:href="#node" x="10" y="20"/>
+    <use xlink:href="#node" x="24" y="36"/>
+    <use xlink:href="#star" x="24" y="21"/>
+  </g>
+
+  <g id="dumbbell" transform="translate(144 192)">
+    <path class="orbit" d="M42.6 25.4A23.44 7 18 0 1 21.8 30.6M5.4 22.6A23.44 7 18 0 1 26.2 17.4"/>
+    <g transform="rotate(-36 24 24)">
+      <path class="detail" d="M13 12L6 24L13 36M35 12L42 24L35 36M13 28L24 24L35 20"/>
+      <path class="glass" d="M6 12H13V20H35V12H42V36H35V28H13V36H6Z"/>
+      <path d="M13 20V28M35 20V28M6 17H2V31H6M42 17H46V31H42"/>
+      <use xlink:href="#node" x="6" y="12"/>
+      <use xlink:href="#node" x="13" y="28"/>
+      <use xlink:href="#node" x="35" y="20"/>
+      <use xlink:href="#node" x="42" y="36"/>
+    </g>
+    <use xlink:href="#star" x="24" y="24"/>
+  </g>
+
+  <g id="camera" transform="translate(0 240)">
+    <path class="orbit" d="M31.5 9.9A28.65 7 -40 0 1 43.4 13.8M14.7 39.2A28.65 7 -40 0 1 3.8 35.4"/>
+    <path class="detail" d="M4 20H16M32 20H44M9 13V10H13V13M7 39L17 32M31 32L41 39M18 8L24 16L30 8M18 25.5Q18 21 22 20"/>
+    <path class="glass" d="M4 16Q4 13 7 13H14L18 8H30L34 13H41Q44 13 44 16V36Q44 39 41 39H7Q4 39 4 36Z"/>
+    <circle cx="24" cy="25.5" r="9.5"/>
+    <use xlink:href="#node" x="4" y="20"/>
+    <use xlink:href="#node" x="18" y="8"/>
+    <use xlink:href="#node" x="37" y="17"/>
+    <use xlink:href="#node" x="31" y="32"/>
+    <use xlink:href="#node" x="7" y="39"/>
+    <use xlink:href="#star" x="24" y="25.5"/>
+  </g>
+
+  <g id="bulb" transform="translate(48 240)">
+    <path class="orbit" d="M37.2 12A24.69 7 -26 0 1 34.5 26.2M17.9 34.1A24.69 7 -26 0 1 11.4 23.2"/>
+    <path class="detail" d="M10 17L16 13L24 17L32 13L38 17M16 13L19 21M32 13L29 21M18 36H30"/>
+    <path class="glass" d="M18 33C18 28 10 26 10 17A14 14 0 0 1 38 17C38 26 30 28 30 33Z"/>
+    <path d="M18 33V40L21 44H27L30 40V33M18 39H30M19 21L24 26L29 21M24 26V33"/>
+    <use xlink:href="#node" x="10" y="17"/>
+    <use xlink:href="#node" x="32" y="13"/>
+    <use xlink:href="#node" x="24" y="26"/>
+    <use xlink:href="#node" x="30" y="39"/>
+    <use xlink:href="#star" x="24" y="16"/>
+  </g>
+
+  <g id="wifi" transform="translate(96 240)">
+    <path class="orbit" d="M40.6 10.8A25.1 7 -28 0 1 22.2 32.7M6.9 37.3A25.1 7 -28 0 1 7.8 26.3"/>
+    <path class="detail" d="M12 37.5H18M25 37.5H35M7 42L12 37.5L17 33"/>
+    <path class="glass" d="M7 33H41V42H7Z"/>
+    <path d="M5 13Q24 -4 43 13M10 18Q24 5 38 18M15.5 23Q24 15 32.5 23M8 33V24M40 33V24"/>
+    <circle cx="24" cy="25.5" r="1.5"/>
+    <use xlink:href="#node" x="5" y="13"/>
+    <use xlink:href="#node" x="43" y="13"/>
+    <use xlink:href="#node" x="24" y="25.5"/>
+    <use xlink:href="#node" x="7" y="42"/>
+    <use xlink:href="#node" x="41" y="42"/>
+    <use xlink:href="#star" x="30" y="37.5"/>
+  </g>
+
+  <g id="scissors" transform="translate(144 240)">
+    <path class="orbit" d="M33.8 12.3A25.1 7 -28 0 1 29.4 29M5.7 37.3A25.1 7 -28 0 1 19.7 18.4"/>
+    <path class="detail" d="M13 27.5L20.5 35L13 42.5M35 27.5L27.5 35L35 42.5M40 5Q41 14 24 23.2M8 5Q7 14 24 23.2"/>
+    <circle class="glass" cx="13" cy="35" r="7.5"/>
+    <circle class="glass" cx="35" cy="35" r="7.5"/>
+    <path d="M18.3 29.7L40 5M29.7 29.7L8 5"/>
+    <use xlink:href="#node" x="13" y="27.5"/>
+    <use xlink:href="#node" x="35" y="27.5"/>
+    <use xlink:href="#node" x="8" y="5"/>
+    <use xlink:href="#node" x="40" y="5"/>
+    <use xlink:href="#star" x="24" y="23.2"/>
+  </g>
+
+  <g id="pill" transform="translate(0 288)">
+    <path class="orbit" d="M39 24.1A24.15 7 23 0 1 29.6 33.5M9 23.9A24.15 7 23 0 1 18.4 14.5"/>
+    <path class="detail" d="M24 9L29.5 18.5L39 24M29.5 18.5L31.5 31.5M11.5 28Q8 36 17 38M16.5 16.5L29.5 18.5"/>
+    <path class="glass" d="M9 24L24 9A10.61 10.61 0 0 1 39 24L24 39A10.61 10.61 0 0 1 9 24Z"/>
+    <path d="M16.5 16.5L31.5 31.5"/>
+    <use xlink:href="#node" x="9" y="24"/>
+    <use xlink:href="#node" x="24" y="9"/>
+    <use xlink:href="#node" x="31.5" y="31.5"/>
+    <use xlink:href="#node" x="24" y="39"/>
+    <use xlink:href="#star" x="29.5" y="18.5"/>
+  </g>
+
+  <g id="tooth" transform="translate(48 288)">
+    <path class="orbit" d="M40.1 10.1A25.55 7 -30 0 1 40.2 21.1M12 37A25.55 7 -30 0 1 9.6 25.4"/>
+    <path class="detail" d="M24 8Q27 10 31 10M12 17Q11 12 16 11M11 31L17 22L24 27L31 18L37 31M31 18L41 18M17 22L7 18"/>
+    <path class="glass" d="M24 8C14 2 5 8 7 18C8 23 10 23 11 31C13 46 18 47 20 35C22 24 26 24 28 35C30 47 35 46 37 31C38 23 40 23 41 18C43 8 34 2 24 8Z"/>
+    <use xlink:href="#node" x="7" y="18"/>
+    <use xlink:href="#node" x="24" y="8"/>
+    <use xlink:href="#node" x="37" y="31"/>
+    <use xlink:href="#node" x="17" y="22"/>
+    <use xlink:href="#star" x="31" y="18"/>
+  </g>
+
+  <g id="armchair" transform="translate(96 288)">
+    <path class="orbit" d="M36.6 7.5A28.26 7 -39 0 1 39.1 19.4M9.9 41.2A28.26 7 -39 0 1 5.8 32.1"/>
+    <path class="detail" d="M9 14L16 17L24 16L32 17L39 14M16 17L14 26M32 17L34 26M6 38L14 31M42 38L34 31"/>
+    <path class="glass" d="M9 19.7V14Q9 6 17 6H31Q39 6 39 14V19.7Q44 19.7 44 25Q44 27.5 42 29V38H6V29Q4 27.5 4 25Q4 19.7 9 19.7Z"/>
+    <path d="M9 19.7Q14 19.7 14 25V31H34V25Q34 19.7 39 19.7M14 26Q24 23 34 26M10 38V42H14L15 38M33 38L34 42H38V38"/>
+    <use xlink:href="#node" x="9" y="14"/>
+    <use xlink:href="#node" x="39" y="14"/>
+    <use xlink:href="#node" x="14" y="31"/>
+    <use xlink:href="#node" x="42" y="38"/>
+    <use xlink:href="#star" x="24" y="16"/>
+  </g>
+
+  <g id="bear" transform="translate(144 288)">
+    <path class="orbit" d="M40.5 6.5A27.89 7 -38 0 1 34.9 23.9M8 41.4A27.89 7 -38 0 1 5.5 32.1"/>
+    <path class="detail" d="M22 18H26L24 20ZM24 20V23M14 24L16 32L24 34L32 32L34 24M10 14L17 7M31 7L38 14"/>
+    <path class="glass" d="M10 14C1 8 13 -1 17 7Q24 4 31 7C35 -1 47 8 38 14Q40 20 34 24C43 24 46 33 39 34Q43 42 36 44Q31 45 29 41Q24 43 19 41Q17 45 12 44Q5 42 9 34C2 33 5 24 14 24Q8 20 10 14Z"/>
+    <path d="M14 24Q24 29 34 24M9 34C14 27 22 34 19 41M39 34C34 27 26 34 29 41M18 20C18 14 30 14 30 20C30 25 18 25 18 20Z"/>
+    <use xlink:href="#node" x="17" y="14"/>
+    <use xlink:href="#node" x="31" y="14"/>
+    <use xlink:href="#node" x="9" y="34"/>
+    <use xlink:href="#node" x="39" y="34"/>
+    <use xlink:href="#star" x="24" y="34"/>
+  </g>
+</svg>

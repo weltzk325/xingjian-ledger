@@ -17,10 +17,43 @@ import {
   Tag,
   X,
   Soup,
+  Laptop,
+  KeyRound,
+  Sprout,
+  Gift,
+  Trophy,
+  Smartphone,
+  Shirt,
+  Footprints,
+  Handbag,
+  Brush,
+  CookingPot,
+  CupSoda,
+  CakeSlice,
+  Apple,
+  Wine,
+  Cat,
+  Dog,
+  Flower2,
+  Bike,
+  Car,
+  BedDouble,
+  Clapperboard,
+  MicVocal,
+  Dumbbell,
+  Camera,
+  Lightbulb,
+  Wifi,
+  Scissors,
+  Pill,
+  Smile,
+  Armchair,
+  ToyBrick,
   type LucideIcon,
 } from 'lucide-preact'
 import type { Preset } from './model'
-/** 线条图标，以及它在 gemini-icons.webp（4 × 4）里的序号。 */
+import { labelOf } from './labels'
+/** 线条图标，以及它在手绘图集 *-icons.webp（4 列 × 5 行）里的序号。 */
 const icons: Record<string, [LucideIcon, number]> = {
   早餐: [Croissant, 0],
   咖啡: [Coffee, 1],
@@ -37,16 +70,64 @@ const icons: Record<string, [LucideIcon, number]> = {
   医疗: [HeartPulse, 11],
   旅行: [Plane, 12],
   工资: [Wallet, 13],
+  兼职: [Laptop, 15],
+  房租: [KeyRound, 16],
+  投资: [Sprout, 17],
+  人情: [Gift, 18],
+  奖金: [Trophy, 19],
 }
+/** 与 labels.ts 同序，给没有手绘标签的主题用。 */
+const things: LucideIcon[] = [
+  Smartphone,
+  Laptop,
+  Shirt,
+  Footprints,
+  Handbag,
+  Brush,
+  CookingPot,
+  CupSoda,
+  CakeSlice,
+  Apple,
+  Wine,
+  Cat,
+  Dog,
+  Flower2,
+  Bike,
+  Car,
+  BedDouble,
+  Clapperboard,
+  MicVocal,
+  Dumbbell,
+  Camera,
+  Lightbulb,
+  Wifi,
+  Scissors,
+  Pill,
+  Smile,
+  Armchair,
+  ToyBrick,
+]
+/** 4 列图集里第 cell 格的背景位置。 */
+const spot = (cell: number, rows: number) =>
+  `${((cell % 4) * 100) / 3}% ${(Math.floor(cell / 4) * 100) / (rows - 1)}%`
+/** 先认备注里的东西，再看分类，自建分类按名字认。 */
 export function Badge({ item }: { item: Pick<Preset, 'category' | 'note'> }) {
-  const [Icon, cell] = Object.hasOwn(icons, item.note)
-    ? icons[item.note]
-    : Object.hasOwn(icons, item.category)
-      ? icons[item.category]
-      : [Tag, 14]
-  const drawn = `${((cell % 4) * 100) / 3}% ${(Math.floor(cell / 4) * 100) / 3}%`
+  const own = (name: string) => (Object.hasOwn(icons, name) ? icons[name] : undefined)
+  const named = own(item.note)
+  const known = own(item.category)
+  const thing = named
+    ? undefined
+    : (labelOf(item.note) ?? (known ? undefined : labelOf(item.category)))
+  const [icon, cell] = named ?? known ?? [Tag, 14]
+  const Icon = thing === undefined ? icon : things[thing]
   return (
-    <span class="badge" style={{ '--drawn': drawn }}>
+    <span
+      class={thing === undefined ? 'badge' : 'badge thing'}
+      style={{
+        '--drawn': spot(cell, 5),
+        ...(thing !== undefined && { '--label': spot(thing, 7) }),
+      }}
+    >
       <Icon size={21} />
     </span>
   )

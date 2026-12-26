@@ -52,6 +52,31 @@ export function example() {
         ),
       )
   }
+  // 往来跨年份，且同一个人有来有往，净额才看得出意义
+  const gifts: [number, string, string, number, Kind?][] = [
+    [33, '表姐', '婚礼', 88800],
+    [47, '大学室友', '满月', 60000],
+    [96, '外婆', '生日', 120000],
+    [141, '小林', '乔迁', 30000],
+    [203, '小林', '生日', 20000, '收入'],
+    [318, '外婆', '过年', 160000, '收入'],
+    [318, '姑姑', '过年', 80000, '收入'],
+    [402, '表姐', '生日', 52000, '收入'],
+  ]
+  for (const [days, person, occasion, amount, kind = '支出'] of gifts) {
+    const d = new Date()
+    d.setDate(d.getDate() - days)
+    const item = { id: '', category: '人情', note: '', kind, amount, person, occasion }
+    book.entries.push(record(item, now(d).slice(0, 11) + '20:00'))
+  }
+  book.presets.push({
+    id: 'demo-bill',
+    category: '居家',
+    note: '话费',
+    kind: '支出',
+    amount: 5900,
+    day: 1,
+  })
   book.budget = 400000
   return { book, revision: 0 }
 }

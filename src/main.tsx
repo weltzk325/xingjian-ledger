@@ -1,5 +1,5 @@
 import { render } from 'preact'
-import { Editor, type Commit } from './Editor'
+import { Editor, firstOf, type Commit } from './Editor'
 import { useState, useRef, useMemo, useEffect, useLayoutEffect } from 'preact/hooks'
 import {
   Palette,
@@ -17,7 +17,7 @@ import {
   Settings,
   ChartColumn,
 } from 'lucide-preact'
-import { budgetState, record, summary, type Preset, type Entry } from './model'
+import { budgetState, dueBills, record, summary, type Book, type Preset, type Entry } from './model'
 import { listPoints, loadBook, readRaw, saveBook, now, type Snapshot } from './storage'
 import { Modal, money, Badge } from './ui'
 import { themes, readLook, paint, type Look, type Theme } from './theme'
@@ -26,6 +26,11 @@ import { Journal } from './Journal'
 import { Statistics, Plot, Details } from './Stats'
 import { Preferences, useReminder } from './Preferences'
 import { Rescue } from './Restore'
+import { Tour } from './Guide'
+import { Scene, sendStar, Speech, Stage, useCompanion } from './Companion'
+import { casts, dry, judge, spoken } from './mood'
+import { MonthReport, Notice, Picture } from './Report'
+import { chinese, previousMonth, streaks, unlockDays } from './report'
 import { useUpdate } from './update'
 import { trackKeyboard } from './keyboard'
 import { connectNative, native } from './native'
@@ -49,11 +54,11 @@ function App({ initial }: { initial: Snapshot }) {
   const [preset, select] = useState<Preset | Entry>()
   const [shortcut, manage] = useState(false)
   const busy = useRef(false)
-  const [toast, tell] = useState<{ message: string; undo?: Snapshot }>()
+  const [toast, tell] = useState<{ message: string; undo?: Snapshot; entry?: Entry }>()
   const timer = useRef<number>(0)
-  function notify(message: string, undo?: Snapshot) {
+  function notify(message: string, undo?: Snapshot, entry?: Entry) {
     clearTimeout(timer.current)
-    tell({ message, undo })
+    tell({ message, undo, entry })
     timer.current = window.setTimeout(() => tell(undefined), 6500)
   }
   const commit: Commit = async (book, message, date, guard) => {
@@ -67,17 +72,49 @@ function App({ initial }: { initial: Snapshot }) {
       manage(false)
       settings(false)
       if (date && !analysis) window.scrollTo(0, 0)
-      notify(message, message === '已撤销' ? undefined : state)
+      respond(book, message)
+      notify(
+        message,
+        message === '已撤销' ? undefined : state,
+        // 刚记下的那笔可以直接点「修改」
+        message.startsWith('已记一笔') ? book.entries[0] : undefined,
+      )
     } catch (e) {
       alert('未保存。' + (e as Error).message)
     } finally {
       busy.current = false
     }
   }
+  /** 立绘对刚才的改动作出反应。 */
+  function respond(book: Book, message: string) {
+    const old = state.book
+    const [entry] = book.entries
+    if (message === '已撤销') her.react('undo')
+    else if (book.entries.length === old.entries.length + 1 && entry !== old.entries[0]) {
+      const at = entry.date.slice(0, 7)
+      const level = (b: Book) =>
+        at === now().slice(0, 7)
+          ? budgetState(b.budget, summary(b.entries, at).expense)?.level
+          : undefined
+      if (stage && !analysis) sendStar()
+      const used = summary(book.entries, at).expense
+      const limit = book.budget ?? 0
+      her.react(
+        hide ? 'unseen' : judge(entry, old, { was: level(old), now: level(book) }),
+        {
+          name: (entry.person || entry.note || entry.category).slice(0, 6),
+          amount: spoken(entry.amount),
+          percent: String(Math.floor((used / (limit || 1)) * 100)),
+          over: spoken(used - limit),
+        },
+        6500,
+      )
+    } else if (book.entries.length === old.entries.length - 1) her.react('gone')
+  }
   const blank: Preset = {
     id: '',
     amount: 0,
-    category: state.book.categories[0],
+    category: firstOf(state.book.categories, state.book.kinds, '支出'),
     note: '',
     kind: '支出',
   }
@@ -89,7 +126,8 @@ function App({ initial }: { initial: Snapshot }) {
         '已记一笔' + p.kind,
         date,
       )
-    else select({ ...p, id: '' })
+    // 备注和分类同名时不必预填
+    else select({ ...p, id: '', note: p.note === p.category ? '' : p.note })
   }
   const [look, choose] = useState(() => readLook(preference))
   const { theme } = look
@@ -99,8 +137,19 @@ function App({ initial }: { initial: Snapshot }) {
     choose(value)
     preference('yl-theme', value.theme)
     preference('yl-art', value.art ? 'on' : 'off')
+    preference('yl-talk', value.talk ? 'on' : 'off')
   }
   const update = useUpdate()
+  // 空账本第一次打开时走一遍引导。已经在用的账本不打断，只在设置上点一个星标
+  const [learned, learn] = useState(() => demo || preference('yl-guide') === '1')
+  const [touring, guide] = useState(
+    () => !learned && !initial.revision && !initial.book.entries.length,
+  )
+  function finishGuide() {
+    guide(false)
+    learn(true)
+    if (!demo) preference('yl-guide', '1')
+  }
   const [picking, pick] = useState(false)
   const [data, settings] = useState(false)
   const [analysis, stats] = useState(false)
@@ -146,13 +195,44 @@ function App({ initial }: { initial: Snapshot }) {
     if (next.length === 16 && next.slice(0, 4) !== '0000') change(next.slice(0, 7))
   }
   const [detail, drill] = useState<{ name: string; entries: Entry[] }>()
+  // 只记在本机的几件小事：上次打开的日子、哪个月的星报看过了、解锁提示看过没有
+  const [told, note] = useState(() => ({
+    report: demo ? null : preference('yl-report'),
+    unlock: demo ? null : preference('yl-unlock'),
+    notify: preference('yl-report-notify') !== 'off',
+  }))
+  function remember(key: 'report' | 'unlock', value: string) {
+    note((t) => ({ ...t, [key]: value }))
+    if (!demo) preference('yl-' + key, value)
+  }
+  const [reading, read] = useState<string>()
+  const [viewing, view] = useState(false)
+  const streak = useMemo(
+    () =>
+      streaks(
+        state.book.entries.map((e) => e.date),
+        today,
+      ),
+    [state.book, today],
+  )
   const reminder = useReminder(
     demo,
-    !!(preset || shortcut || data || detail || picking || calendar !== undefined),
+    !!(
+      touring ||
+      reading ||
+      viewing ||
+      preset ||
+      shortcut ||
+      data ||
+      detail ||
+      picking ||
+      calendar !== undefined
+    ),
   )
   function toggle() {
     if (!demo) preference('yl-hide', hide ? '0' : '1')
     mask(!hide)
+    her.react(hide ? 'show' : 'hide')
   }
   function page(toStats: boolean) {
     stats(toStats)
@@ -177,362 +257,548 @@ function App({ initial }: { initial: Snapshot }) {
   )
   const history = month !== now().slice(0, 7)
   const budget = history ? undefined : budgetState(state.book.budget, total.expense)
+  const bills = history ? [] : dueBills(state.book, today)
+  function skip(p: Preset) {
+    const presets = state.book.presets.map((x) => (x.id === p.id ? { ...x, skip: month } : x))
+    void commit({ ...state.book, presets }, `${p.note || p.category}本月不再提醒`)
+  }
+  // 立绘互动只在有表情图的主题里出现
+  const stage = look.art && look.talk && casts[theme] ? theme : undefined
+  const her = useCompanion(stage, {
+    hide,
+    hour: +now().slice(11, 13),
+    dry: dry(+today.slice(5, 7)),
+  })
+  useEffect(() => {
+    if (demo) return
+    const seen = preference('yl-seen')
+    preference('yl-seen', today)
+    const gone = seen ? Math.round((Date.parse(today) - Date.parse(seen)) / 86400000) : 0
+    if (gone > 2 && !hide && +now().slice(11, 13) > 4) her.react('away', { days: chinese(gone) })
+  }, [today])
+  // 月初十天里告知一次上个月的星报，不带任何数字
+  const lastMonth = previousMonth(today.slice(0, 7))
+  const reportReady =
+    !history &&
+    told.notify &&
+    told.report !== lastMonth &&
+    (demo || +today.slice(8) <= 10) &&
+    state.book.entries.some((e) => e.date.startsWith(lastMonth))
+  function openReport(m: string) {
+    if (m === lastMonth) remember('report', m)
+    read(m)
+  }
+  const reward = (themes[theme] as { unlock?: string }).unlock
+  const unlocked = told.unlock === 'seen' || streak.best >= unlockDays
+  const gift = !!reward && look.art && !demo && unlocked && told.unlock !== 'seen'
+  function fix() {
+    const { entry } = toast!
+    her.hush()
+    tell(undefined)
+    select(entry)
+  }
+  const speaking = !!stage && !analysis && !!her.line
+  // 她说完，撤销也随对话框一起收起
+  useEffect(() => (speaking ? () => tell(undefined) : undefined), [speaking])
+  function openPicture() {
+    remember('unlock', 'seen')
+    pick(false)
+    view(true)
+  }
+  // 剩下的预算平摊到本月余下的日子，算今天。金额隐藏时不说
+  const lastDay = new Date(+month.slice(0, 4), +month.slice(5), 0).getDate()
+  const allowance =
+    budget && !hide && budget.left > 0
+      ? Math.floor(budget.left / (lastDay - +today.slice(8) + 1) / 100)
+      : undefined
   const points = trend(rows, period(month + '-01', '月'), '支出')
   const inPreview = window.self !== window.top
   return (
-    <div class={'root' + (look.art ? '' : ' plain')} data-theme={theme}>
-      <div class="world" aria-hidden="true" data-page={analysis ? 'stats' : 'home'}>
-        <i class="home" />
-        <i class="stats-view" />
-        <b />
-      </div>
-      <header>
-        <div class="wrap toolbar">
-          <h1>
-            <img src="./mark.webp" width="30" alt="" />
-            星笺记账
-          </h1>
-          {demo && !inPreview && (
-            <a class="demo" href="./">
-              退出示例
-            </a>
+    <Stage.Provider value={stage}>
+      <div class={'root' + (look.art ? '' : ' plain')} data-theme={theme}>
+        <div class="world" aria-hidden="true" data-page={analysis ? 'stats' : 'home'}>
+          {stage ? (
+            <Scene
+              theme={stage}
+              mood={her.mood}
+              close={!!her.line}
+              spent={budget?.ratio ?? 0}
+              days={new Set(rows.map((r) => +r.date.slice(8, 10)))}
+              today={history ? 0 : +today.slice(8)}
+              last={lastDay}
+            />
+          ) : (
+            <i class="home" />
           )}
-          <nav>
-            <button aria-current={!analysis ? 'page' : undefined} onClick={() => page(false)}>
-              <BookOpen />
-              账单
-            </button>
-            {add}
-            <button aria-current={analysis ? 'page' : undefined} onClick={() => page(true)}>
-              <ChartColumn />
-              统计
-            </button>
-          </nav>
-          <div class="right">
-            {!inPreview && !native && (
-              <a class="preview-link" href="./?preview=1" target="_blank" rel="noopener">
-                <Smartphone />
-                手机预览
+          <i class="stats-view" />
+          <b />
+        </div>
+        <header>
+          <div class="wrap toolbar">
+            <h1>
+              <img src="./mark.webp" width="30" alt="" />
+              星笺记账
+            </h1>
+            {demo && !inPreview && (
+              <a class="demo" href="./">
+                退出示例
               </a>
             )}
-            <button
-              class="theme-button"
-              aria-label="切换主题"
-              title="切换主题"
-              onClick={() => pick(true)}
-            >
-              <Palette />
-            </button>
-            <button class="settings" aria-label="数据与设置" onClick={() => settings(true)}>
-              <Settings />
-              设置
-            </button>
-            {add}
+            <nav>
+              <button aria-current={!analysis ? 'page' : undefined} onClick={() => page(false)}>
+                <BookOpen />
+                账单
+              </button>
+              {add}
+              <button aria-current={analysis ? 'page' : undefined} onClick={() => page(true)}>
+                <ChartColumn />
+                统计
+              </button>
+            </nav>
+            <div class="right">
+              {!inPreview && !native && (
+                <a class="preview-link" href="./?preview=1" target="_blank" rel="noopener">
+                  <Smartphone />
+                  手机预览
+                </a>
+              )}
+              <button
+                class="theme-button"
+                aria-label="切换主题"
+                title="切换主题"
+                onClick={() => pick(true)}
+              >
+                <Palette />
+              </button>
+              <button
+                class={learned ? 'settings' : 'settings fresh'}
+                aria-label="数据与设置"
+                onClick={() => settings(true)}
+              >
+                <Settings />
+                设置
+              </button>
+              {add}
+            </div>
           </div>
-        </div>
-      </header>
-      <main class="wrap">
-        {update && (
-          <button class="soft update" onClick={update}>
-            新版本已就绪，点此更新
-          </button>
-        )}
-        {analysis ? (
-          <Statistics
-            key={today}
-            entries={state.book.entries}
-            month={month}
-            hide={hide}
-            toggle={toggle}
-            edit={select}
-          />
-        ) : (
-          <>
-            <section class="hero" aria-label="月度收支">
-              <div class="summary">
-                <div class="month">
-                  <button onClick={() => showCal(+month.slice(0, 4))}>
-                    {month.slice(0, 4)} 年 {+month.slice(5)} 月<ChevronDown size={15} />
-                  </button>
-                  <button aria-label="上个月" onClick={() => step(-1)}>
-                    <ChevronLeft />
-                  </button>
-                  <button aria-label="下个月" onClick={() => step(1)}>
-                    <ChevronRight />
-                  </button>
-                  {history && (
-                    <button class="reset" onClick={() => change(now().slice(0, 7))}>
-                      本月
+        </header>
+        <main class="wrap">
+          {update && (
+            <button class="soft update" onClick={update}>
+              新版本已就绪，点此更新
+            </button>
+          )}
+          {analysis ? (
+            <Statistics
+              key={today}
+              entries={state.book.entries}
+              month={month}
+              hide={hide}
+              toggle={toggle}
+              edit={select}
+              report={openReport}
+            />
+          ) : (
+            <>
+              <section class="hero" aria-label="月度收支">
+                {stage && (
+                  <button
+                    class="touch"
+                    aria-label="和她打个招呼"
+                    onClick={() => her.poke(allowance)}
+                  />
+                )}
+                <div class="summary">
+                  <div class="month">
+                    <button onClick={() => showCal(+month.slice(0, 4))}>
+                      {month.slice(0, 4)} 年 {+month.slice(5)} 月<ChevronDown size={15} />
+                    </button>
+                    <button aria-label="上个月" onClick={() => step(-1)}>
+                      <ChevronLeft />
+                    </button>
+                    <button aria-label="下个月" onClick={() => step(1)}>
+                      <ChevronRight />
+                    </button>
+                    {history && (
+                      <button class="reset" onClick={() => change(now().slice(0, 7))}>
+                        本月
+                      </button>
+                    )}
+                  </div>
+                  <div class="kpi">
+                    <button
+                      class="expense"
+                      aria-label={hide ? '显示金额' : '隐藏金额'}
+                      onClick={toggle}
+                    >
+                      {history ? '当月' : '本月'}支出
+                      {hide ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                    <div class={'amount' + (value(total.expense).length > 9 ? ' long' : '')}>
+                      <span>¥</span>
+                      {value(total.expense)}
+                    </div>
+                  </div>
+                  {budget && (
+                    <button
+                      class={'budget ' + budget.level}
+                      aria-label="每月预算"
+                      onClick={() => settings(true)}
+                    >
+                      <span>
+                        {budget.left < 0 ? '超出预算' : '预算还剩'}{' '}
+                        {hide ? '••••' : '¥ ' + money(Math.abs(budget.left))}
+                      </span>
+                      {!hide && (
+                        <i>
+                          <em style={{ width: budget.ratio * 100 + '%' }} />
+                        </i>
+                      )}
                     </button>
                   )}
-                </div>
-                <div class="kpi">
-                  <button
-                    class="expense"
-                    aria-label={hide ? '显示金额' : '隐藏金额'}
-                    onClick={toggle}
-                  >
-                    {history ? '当月' : '本月'}支出{hide ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                  <div class={'amount' + (value(total.expense).length > 9 ? ' long' : '')}>
-                    <span>¥</span>
-                    {value(total.expense)}
+                  <div class="figures">
+                    <div>
+                      <small>收入</small>
+                      <b>¥ {value(total.income)}</b>
+                    </div>
+                    <div>
+                      <small>结余</small>
+                      <b>¥ {value(total.balance)}</b>
+                    </div>
                   </div>
                 </div>
-                {budget && (
-                  <button
-                    class={'budget ' + budget.level}
-                    aria-label="每月预算"
-                    onClick={() => settings(true)}
-                  >
-                    <span>
-                      {budget.left < 0 ? '超出预算' : '预算还剩'}{' '}
-                      {hide ? '••••' : '¥ ' + money(Math.abs(budget.left))}
-                    </span>
-                    {!hide && (
-                      <i>
-                        <em style={{ width: budget.ratio * 100 + '%' }} />
-                      </i>
+              </section>
+              <div class="grid">
+                <section class="quick">
+                  <div class="heading">
+                    <h2>快捷记账</h2>
+                    <button class="text" onClick={() => manage(true)}>
+                      管理
+                      <ChevronRight size={15} />
+                    </button>
+                  </div>
+                  <div class="presets">
+                    {state.book.presets.map((p) => (
+                      <button key={p.id} aria-label={p.note || p.category} onClick={() => quick(p)}>
+                        <Badge item={p} />
+                        <span>{p.note || p.category}</span>
+                        {!!p.amount && <small>{hide ? '••••' : '¥' + money(p.amount)}</small>}
+                      </button>
+                    ))}
+                    {!state.book.presets.length && (
+                      <button onClick={() => manage(true)}>
+                        <Plus />
+                        添加
+                      </button>
                     )}
-                  </button>
-                )}
-                <div class="figures">
-                  <div>
-                    <small>收入</small>
-                    <b>¥ {value(total.income)}</b>
                   </div>
-                  <div>
-                    <small>结余</small>
-                    <b>¥ {value(total.balance)}</b>
+                  {bills.slice(0, 1).map((p) => {
+                    const name = p.note || p.category
+                    return (
+                      <div class="bill" key={p.id}>
+                        <Badge item={p} />
+                        <div>
+                          <strong>{name}</strong>
+                          <small>
+                            每月 {p.day} 日 · {p.amount ? '¥ ' + value(p.amount) : '金额待填'}
+                            {bills.length > 1 && ` · 还有 ${bills.length - 1} 笔`}
+                          </small>
+                        </div>
+                        <button class="text" aria-label={'本月跳过' + name} onClick={() => skip(p)}>
+                          跳过
+                        </button>
+                        <button class="soft" aria-label={'记入' + name} onClick={() => quick(p)}>
+                          记入
+                        </button>
+                      </div>
+                    )
+                  })}
+                  {/* 同一时间最多一条：先是到期账单，再是解锁，最后是星图 */}
+                  {!bills.length &&
+                    (gift ? (
+                      <Notice
+                        title={`连续 ${unlockDays} 天了，有张画给你`}
+                        action="打开"
+                        open={openPicture}
+                        dismiss={() => remember('unlock', 'seen')}
+                      />
+                    ) : (
+                      reportReady && (
+                        <Notice
+                          title={chinese(+lastMonth.slice(5)) + '月连成了一个星座'}
+                          action="看看"
+                          open={() => openReport(lastMonth)}
+                          dismiss={() => remember('report', lastMonth)}
+                        />
+                      )
+                    ))}
+                  {!rows.length && (
+                    <p class="mini-tip">点选项目填金额，固定金额可在「管理」中设置。</p>
+                  )}
+                </section>
+                <Journal
+                  rows={rows}
+                  hide={hide}
+                  edit={select}
+                  demo={demo}
+                  theme={theme}
+                  key={month + ':' + state.revision}
+                />
+                <section class="overview">
+                  <div class="heading">
+                    <h2>支出趋势</h2>
+                    <button class="text" onClick={() => page(true)}>
+                      查看统计 <ArrowUpRight size={15} />
+                    </button>
                   </div>
-                </div>
+                  {total.expense ? (
+                    <Plot
+                      compact
+                      points={points}
+                      hide={hide}
+                      kind="支出"
+                      select={(pt) =>
+                        drill({
+                          name: pt.key + ' · 支出',
+                          entries: rows.filter(
+                            (e) => e.date.startsWith(pt.key) && e.kind === '支出',
+                          ),
+                        })
+                      }
+                    />
+                  ) : (
+                    <p>记录支出后，这里会显示每日趋势。</p>
+                  )}
+                </section>
               </div>
-            </section>
-            <div class="grid">
-              <section class="quick">
-                <div class="heading">
-                  <h2>快捷记账</h2>
-                  <button class="text" onClick={() => manage(true)}>
-                    管理
-                    <ChevronRight size={15} />
-                  </button>
-                </div>
-                <div class="presets">
+            </>
+          )}
+          {detail && (
+            <Details detail={detail} close={() => drill(undefined)} edit={select} hide={hide} />
+          )}
+          {reminder.show && (
+            <Modal title="记账时间到了" close={() => reminder.dismiss()}>
+              <p>今天还有需要记下的收支吗？</p>
+              <div class="actions">
+                <button class="soft" onClick={() => reminder.dismiss(true)}>
+                  10 分钟后
+                </button>
+                <button
+                  class="primary"
+                  onClick={() => {
+                    reminder.dismiss()
+                    select(blank)
+                  }}
+                >
+                  现在记账
+                </button>
+              </div>
+              <button class="text" onClick={() => reminder.dismiss()}>
+                今天不再提醒
+              </button>
+            </Modal>
+          )}
+          {preset ? (
+            <Editor
+              book={state.book}
+              draft={preset}
+              shortcut={shortcut}
+              close={() => select(undefined)}
+              commit={commit}
+            />
+          ) : (
+            shortcut && (
+              <Modal title="管理快捷键" close={() => manage(false)}>
+                <p>
+                  填写金额后，查看本月时轻点即可记入今天，留空则每次输入。房租、话费这类账单可设每月几号，到日子首页会提示。
+                </p>
+                <div class="option-list">
                   {state.book.presets.map((p) => (
-                    <button key={p.id} aria-label={p.note || p.category} onClick={() => quick(p)}>
+                    <button onClick={() => select(p)}>
                       <Badge item={p} />
                       <span>{p.note || p.category}</span>
-                      {!!p.amount && <small>{hide ? '••••' : '¥' + money(p.amount)}</small>}
+                      <small>
+                        {p.day ? `每月 ${p.day} 日 · ` : ''}
+                        {p.amount ? '¥' + value(p.amount) : '自填金额'}
+                      </small>
+                      <span class="edit-shortcut">编辑</span>
+                      <ChevronRight size={16} />
                     </button>
                   ))}
-                  {!state.book.presets.length && (
-                    <button onClick={() => manage(true)}>
-                      <Plus />
-                      添加
-                    </button>
-                  )}
                 </div>
-                {!rows.length && (
-                  <p class="mini-tip">点选项目填金额，固定金额可在「管理」中设置。</p>
-                )}
-              </section>
-              <Journal
-                rows={rows}
-                hide={hide}
-                edit={select}
-                demo={demo}
-                theme={theme}
-                key={month + ':' + state.revision}
-              />
-              <section class="overview">
-                <div class="heading">
-                  <h2>支出趋势</h2>
-                  <button class="text" onClick={() => page(true)}>
-                    查看统计 <ArrowUpRight size={15} />
-                  </button>
-                </div>
-                {total.expense ? (
-                  <Plot
-                    compact
-                    points={points}
-                    hide={hide}
-                    kind="支出"
-                    select={(pt) =>
-                      drill({
-                        name: pt.key + ' · 支出',
-                        entries: rows.filter((e) => e.date.startsWith(pt.key) && e.kind === '支出'),
-                      })
-                    }
-                  />
-                ) : (
-                  <p>记录支出后，这里会显示每日趋势。</p>
-                )}
-              </section>
+                <button class="primary" onClick={() => select(blank)}>
+                  <Plus />
+                  新建快捷键
+                </button>
+              </Modal>
+            )
+          )}
+          {/* 首页上由她来说，保存提示和撤销并进对话框，不再弹两条 */}
+          {speaking && (
+            <Speech
+              key={her.line}
+              line={her.line!}
+              long={her.long}
+              hold={() => {
+                her.hold()
+                clearTimeout(timer.current)
+              }}
+              close={her.hush}
+              edit={toast?.entry && fix}
+              undo={toast?.undo && (() => void commit(toast.undo!.book, '已撤销'))}
+            />
+          )}
+          {toast && !speaking && (
+            <div class="toast" role="status">
+              {toast.message}
+              {toast.entry && <button onClick={fix}>修改</button>}
+              {toast.undo && (
+                <button onClick={() => void commit(toast.undo!.book, '已撤销')}>撤销</button>
+              )}
             </div>
-          </>
-        )}
-        {detail && (
-          <Details detail={detail} close={() => drill(undefined)} edit={select} hide={hide} />
-        )}
-        {reminder.show && (
-          <Modal title="记账时间到了" close={() => reminder.dismiss()}>
-            <p>今天还有需要记下的收支吗？</p>
-            <div class="actions">
-              <button class="soft" onClick={() => reminder.dismiss(true)}>
-                10 分钟后
-              </button>
+          )}
+          {reading && (
+            <MonthReport
+              book={state.book}
+              month={reading}
+              theme={theme}
+              hide={hide}
+              close={() => read(undefined)}
+            />
+          )}
+          {viewing && <Picture theme={theme} close={() => view(false)} />}
+          {touring && <Tour theme={theme} close={finishGuide} />}
+          {picking && (
+            <Modal title="切换主题" close={() => pick(false)}>
+              {(Object.keys(themes) as Theme[]).map((t) => (
+                <button
+                  key={t}
+                  class="art"
+                  data-theme={t}
+                  aria-label={themes[t].name}
+                  aria-pressed={theme === t}
+                  onClick={() => dress({ theme: t })}
+                >
+                  <span>
+                    <b aria-hidden="true" />
+                    <small>{themes[t].note}</small>
+                  </span>
+                  {theme === t && <Check size={18} />}
+                </button>
+              ))}
+              <div class="pair">
+                <label class="toggle">
+                  <input
+                    type="checkbox"
+                    checked={look.art}
+                    onChange={(e) => dress({ art: e.currentTarget.checked })}
+                  />
+                  显示插画
+                </label>
+                {look.art && casts[theme] && (
+                  <label class="toggle">
+                    <input
+                      type="checkbox"
+                      checked={look.talk}
+                      onChange={(e) => dress({ talk: e.currentTarget.checked })}
+                    />
+                    立绘互动
+                  </label>
+                )}
+              </div>
+              {reward && look.art && unlocked && (
+                <button class="reward" onClick={openPicture}>
+                  <img src={`./${theme}-unlock.webp`} alt="" />
+                  <strong>连续 {unlockDays} 天的画</strong>
+                  <ChevronRight size={18} />
+                </button>
+              )}
+            </Modal>
+          )}
+          {data && (
+            <Preferences
+              reminder={reminder.r}
+              hide={hide}
+              shortcuts={() => {
+                settings(false)
+                manage(true)
+              }}
+              tellReport={told.notify}
+              setTellReport={(on) => {
+                note((t) => ({ ...t, notify: on }))
+                preference('yl-report-notify', on ? 'on' : 'off')
+              }}
+              saveReminder={(r) => {
+                if (reminder.save(r)) {
+                  settings(false)
+                  notify(r.enabled ? '提醒已保存' : '提醒已关闭')
+                }
+              }}
+              fresh={!learned}
+              learned={finishGuide}
+              tour={() => {
+                settings(false)
+                page(false)
+                guide(true)
+              }}
+              pristine={!demo && state.revision === 0}
+              book={state.book}
+              demo={demo}
+              close={() => settings(false)}
+              commit={commit}
+            />
+          )}
+          {calendar !== undefined && (
+            <Modal title="选择月份" close={() => showCal(undefined)}>
+              <div class="heading">
+                <button
+                  class="icon"
+                  aria-label="上一年"
+                  disabled={calendar <= 1}
+                  onClick={() => showCal(calendar - 1)}
+                >
+                  <ChevronLeft />
+                </button>
+                {calendar} 年
+                <button
+                  class="icon"
+                  aria-label="下一年"
+                  disabled={calendar >= 9999}
+                  onClick={() => showCal(calendar + 1)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+              <div class="months">
+                {Array.from({ length: 12 }, (_, i) => {
+                  const m = String(calendar).padStart(4, '0') + '-' + String(i + 1).padStart(2, '0')
+                  return (
+                    <button
+                      aria-pressed={month === m}
+                      onClick={() => {
+                        change(m)
+                        showCal(undefined)
+                      }}
+                    >
+                      {i + 1}月
+                    </button>
+                  )
+                })}
+              </div>
               <button
                 class="primary"
                 onClick={() => {
-                  reminder.dismiss()
-                  select(blank)
+                  change(now().slice(0, 7))
+                  showCal(undefined)
                 }}
               >
-                现在记账
-              </button>
-            </div>
-            <button class="text" onClick={() => reminder.dismiss()}>
-              今天不再提醒
-            </button>
-          </Modal>
-        )}
-        {preset ? (
-          <Editor
-            book={state.book}
-            draft={preset}
-            shortcut={shortcut}
-            close={() => select(undefined)}
-            commit={commit}
-          />
-        ) : (
-          shortcut && (
-            <Modal title="管理快捷键" close={() => manage(false)}>
-              <p>填写金额后，查看本月时轻点即可记入今天。留空则每次输入金额。</p>
-              <div class="option-list">
-                {state.book.presets.map((p) => (
-                  <button onClick={() => select(p)}>
-                    <Badge item={p} />
-                    <span>{p.note || p.category}</span>
-                    <small>{p.amount ? '¥' + value(p.amount) : '自填金额'}</small>
-                    <span class="edit-shortcut">编辑</span>
-                    <ChevronRight size={16} />
-                  </button>
-                ))}
-              </div>
-              <button class="primary" onClick={() => select(blank)}>
-                <Plus />
-                新建快捷键
+                回到本月
               </button>
             </Modal>
-          )
-        )}
-        {toast && (
-          <div class="toast" role="status">
-            {toast.message}
-            {toast.undo && (
-              <button onClick={() => void commit(toast.undo!.book, '已撤销')}>撤销</button>
-            )}
-          </div>
-        )}
-        {picking && (
-          <Modal title="切换主题" close={() => pick(false)}>
-            {(Object.keys(themes) as Theme[]).map((t) => (
-              <button
-                key={t}
-                class="art"
-                data-theme={t}
-                aria-label={themes[t].name}
-                aria-pressed={theme === t}
-                onClick={() => dress({ theme: t })}
-              >
-                <span>
-                  <b aria-hidden="true" />
-                  <small>{themes[t].note}</small>
-                </span>
-                {theme === t && <Check size={18} />}
-              </button>
-            ))}
-            <label class="toggle">
-              <input
-                type="checkbox"
-                checked={look.art}
-                onChange={(e) => dress({ art: e.currentTarget.checked })}
-              />
-              显示插画
-            </label>
-          </Modal>
-        )}
-        {data && (
-          <Preferences
-            reminder={reminder.r}
-            hide={hide}
-            shortcuts={() => {
-              settings(false)
-              manage(true)
-            }}
-            saveReminder={(r) => {
-              if (reminder.save(r)) {
-                settings(false)
-                notify(r.enabled ? '提醒已保存' : '提醒已关闭')
-              }
-            }}
-            pristine={!demo && state.revision === 0}
-            book={state.book}
-            demo={demo}
-            close={() => settings(false)}
-            commit={commit}
-          />
-        )}
-        {calendar !== undefined && (
-          <Modal title="选择月份" close={() => showCal(undefined)}>
-            <div class="heading">
-              <button
-                class="icon"
-                aria-label="上一年"
-                disabled={calendar <= 1}
-                onClick={() => showCal(calendar - 1)}
-              >
-                <ChevronLeft />
-              </button>
-              {calendar} 年
-              <button
-                class="icon"
-                aria-label="下一年"
-                disabled={calendar >= 9999}
-                onClick={() => showCal(calendar + 1)}
-              >
-                <ChevronRight />
-              </button>
-            </div>
-            <div class="months">
-              {Array.from({ length: 12 }, (_, i) => {
-                const m = String(calendar).padStart(4, '0') + '-' + String(i + 1).padStart(2, '0')
-                return (
-                  <button
-                    aria-pressed={month === m}
-                    onClick={() => {
-                      change(m)
-                      showCal(undefined)
-                    }}
-                  >
-                    {i + 1}月
-                  </button>
-                )
-              })}
-            </div>
-            <button
-              class="primary"
-              onClick={() => {
-                change(now().slice(0, 7))
-                showCal(undefined)
-              }}
-            >
-              回到本月
-            </button>
-          </Modal>
-        )}
-      </main>
-    </div>
+          )}
+        </main>
+      </div>
+    </Stage.Provider>
   )
 }
 const root = document.getElementById('app')!

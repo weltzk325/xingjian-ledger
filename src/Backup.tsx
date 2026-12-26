@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { Download, FileJson, Upload, ChevronRight, CloudOff, History } from 'lucide-preact'
-import { merge, restore, type Book } from './model'
+import { merge, restore, upgrade, type Book } from './model'
 import { Modal } from './ui'
 import { csv, save } from './files'
 import { now } from './storage'
@@ -53,7 +53,7 @@ export function Backup({
       prepare(undefined)
       if (file.size > 64 * 1024 * 1024) throw Error('文件过大')
       const incoming = restore(await file.text())
-      prepare(pristine ? { book: incoming, conflicts: 0 } : merge(book, incoming))
+      prepare(pristine ? { book: upgrade(incoming), conflicts: 0 } : merge(book, incoming))
     } catch {
       report('无法读取。请选择本应用导出的有效 JSON 备份，大小不超过 64 MB。')
     }
