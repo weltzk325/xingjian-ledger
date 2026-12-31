@@ -1,6 +1,6 @@
 import { render } from 'preact'
 import { Editor, firstOf, type Commit } from './Editor'
-import { useState, useRef, useMemo, useEffect, useLayoutEffect } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import {
   Palette,
   ChevronDown,
@@ -16,8 +16,17 @@ import {
   BookOpen,
   Settings,
   ChartColumn,
+  CalendarDays,
 } from 'lucide-preact'
-import { budgetState, dueBills, record, summary, type Book, type Preset, type Entry } from './model'
+import {
+  budgetState,
+  record,
+  summary,
+  type Book,
+  type Plan,
+  type Preset,
+  type Entry,
+} from './model'
 import { listPoints, loadBook, readRaw, saveBook, now, type Snapshot } from './storage'
 import { Modal, money, Badge } from './ui'
 import { themes, readLook, paint, type Look, type Theme } from './theme'
@@ -29,13 +38,19 @@ import { Rescue } from './Restore'
 import { Tour } from './Guide'
 import { Scene, sendStar, Speech, Stage, useCompanion } from './Companion'
 import { casts, dry, judge, spoken } from './mood'
-import { MonthReport, Notice, Picture } from './Report'
+import { MonthReport, Notice, Picture, Shelf } from './Report'
+import { Share } from './Share'
 import { chinese, previousMonth, streaks, unlockDays } from './report'
 import { useUpdate } from './update'
 import { trackKeyboard } from './keyboard'
 import { connectNative, native } from './native'
 import { Preview } from './Preview'
-import { period, trend } from './period'
+import { period, trend, type Period } from './period'
+import { Calendar } from './Calendar'
+import { arrive, leave, stamps } from './turn'
+import { useNarrow } from './Keypad'
+import { autopay, itemOf, nameOf, upcoming, type Bill } from './plans'
+import { PlanEditor } from './Plans'
 import { Smartphone, ArrowUpRight } from 'lucide-preact'
 
 import './style.css'
@@ -48,17 +63,26 @@ function preference(key: string, value?: string) {
     return null
   }
 }
+type Place = 'home' | 'calendar' | 'stats'
 const pens = { gpt: Sparkle, claude: Feather, gemini: PawPrint }
 function App({ initial }: { initial: Snapshot }) {
   const [state, set] = useState(initial)
   const [preset, select] = useState<Preset | Entry>()
   const [shortcut, manage] = useState(false)
+  /** 正在新增或修改的定期账单。 */
+  const [plan, draft] = useState<Partial<Plan>>()
   const busy = useRef(false)
-  const [toast, tell] = useState<{ message: string; undo?: Snapshot; entry?: Entry }>()
+  const [toast, tell] = useState<{
+    message: string
+    undo?: Snapshot
+    entry?: Entry
+    /** 非说清楚不可，她先别插话。 */
+    plain?: boolean
+  }>()
   const timer = useRef<number>(0)
-  function notify(message: string, undo?: Snapshot, entry?: Entry) {
+  function notify(message: string, undo?: Snapshot, entry?: Entry, plain = false) {
     clearTimeout(timer.current)
-    tell({ message, undo, entry })
+    tell({ message, undo, entry, plain })
     timer.current = window.setTimeout(() => tell(undefined), 6500)
   }
   const commit: Commit = async (book, message, date, guard) => {
@@ -69,9 +93,10 @@ function App({ initial }: { initial: Snapshot }) {
       if (!demo) void navigator.storage?.persist?.().catch(() => {})
       if (date) change(date.slice(0, 7))
       select(undefined)
+      draft(undefined)
       manage(false)
       settings(false)
-      if (date && !analysis) window.scrollTo(0, 0)
+      if (date && at === 'home') window.scrollTo(0, 0)
       respond(book, message)
       notify(
         message,
@@ -96,7 +121,7 @@ function App({ initial }: { initial: Snapshot }) {
         at === now().slice(0, 7)
           ? budgetState(b.budget, summary(b.entries, at).expense)?.level
           : undefined
-      if (stage && !analysis) sendStar()
+      if (stage && at === 'home') sendStar()
       const used = summary(book.entries, at).expense
       const limit = book.budget ?? 0
       her.react(
@@ -152,7 +177,7 @@ function App({ initial }: { initial: Snapshot }) {
   }
   const [picking, pick] = useState(false)
   const [data, settings] = useState(false)
-  const [analysis, stats] = useState(false)
+  const [at, go] = useState<Place>('home')
   const [hide, mask] = useState(() => !demo && preference('yl-hide') === '1')
   const [month, change] = useState(now().slice(0, 7))
   const [today, turn] = useState(now().slice(0, 10))
@@ -206,6 +231,7 @@ function App({ initial }: { initial: Snapshot }) {
     if (!demo) preference('yl-' + key, value)
   }
   const [reading, read] = useState<string>()
+  const [framed, frame] = useState<Period>()
   const [viewing, view] = useState(false)
   const streak = useMemo(
     () =>
@@ -234,20 +260,35 @@ function App({ initial }: { initial: Snapshot }) {
     mask(!hide)
     her.react(hide ? 'show' : 'hide')
   }
-  function page(toStats: boolean) {
-    stats(toStats)
+  const main = useRef<HTMLElement>(null)
+  /** 刚往哪边翻了一页，1 是往右边的格子去。 */
+  const turned = useRef(0)
+  /** 去日历时停在哪天。 */
+  const [day, land] = useState<string>()
+  function page(to: Place, on?: string) {
+    land(on)
+    const order: Place[] = ['home', 'calendar', 'stats']
+    if (to !== at) {
+      turned.current = order.indexOf(to) > order.indexOf(at) ? 1 : -1
+      leave(main.current!, turned.current)
+    }
+    go(to)
     window.scrollTo(0, 0)
   }
-  // 安卓返回键在统计页回到账单页
+  useLayoutEffect(() => {
+    if (turned.current) arrive(main.current!, turned.current)
+    turned.current = 0
+  }, [at])
+  // 安卓返回键在别的页回到账单页
   useEffect(() => {
-    if (!analysis) return
+    if (at === 'home') return
     const back = (e: Event) => {
       e.preventDefault()
-      page(false)
+      page('home')
     }
     window.addEventListener('xj-back', back)
     return () => window.removeEventListener('xj-back', back)
-  }, [analysis])
+  }, [at])
   const Pen = pens[theme]
   const add = (
     <button class="primary new" onClick={() => select(blank)}>
@@ -255,15 +296,74 @@ function App({ initial }: { initial: Snapshot }) {
       记一笔
     </button>
   )
+  const narrow = useNarrow()
+  const tab = (to: Place, name: string, Icon: typeof BookOpen) => (
+    <button aria-current={at === to ? 'page' : undefined} onClick={() => page(to)}>
+      <Icon />
+      {name}
+    </button>
+  )
+  // 手机上在底栏最右，电脑上在右上角
+  const setup = (
+    <button
+      class={learned ? 'settings' : 'settings fresh'}
+      aria-label="数据与设置"
+      onClick={() => settings(true)}
+    >
+      <Settings />
+      设置
+    </button>
+  )
+  /** 记入一期定期账单。金额每次不同的先打开录入页。 */
+  function pay({ plan, due }: Bill) {
+    const item = itemOf(plan)
+    const link = { plan: plan.id, due }
+    if (!plan.amount) select({ ...item, id: '', ...link } as Preset)
+    else
+      void commit(
+        { ...state.book, entries: [record({ ...item, ...link }, now()), ...state.book.entries] },
+        '已记一笔' + plan.kind,
+        now(),
+      )
+  }
+  function skipBill({ plan, due }: Bill, back: boolean) {
+    const plans = state.book.plans!.map((p) =>
+      p.id !== plan.id
+        ? p
+        : {
+            ...p,
+            skips: back ? p.skips!.filter((d) => d !== due) : [...(p.skips ?? []), due],
+          },
+    )
+    void commit({ ...state.book, plans }, `${nameOf(plan)}${back ? '已恢复' : '这次跳过了'}`)
+  }
+  // 开了自动记入的，到期就补上，并说一声。有弹窗开着时先不动，等关了再记
+  const open = !!(preset || plan || shortcut || data || picking || touring)
+  useEffect(() => {
+    if (open || busy.current) return
+    const made = autopay(state.book, today, now())
+    if (!made) return
+    busy.current = true
+    const { length } = made.bills
+    void (
+      demo ? Promise.resolve({ ...state, book: made.book }) : saveBook(made.book, state.revision)
+    )
+      .then((saved) => {
+        set(saved)
+        const [b] = made.bills
+        const what = length > 1 ? `${length} 笔定期账单` : nameOf(b.plan)
+        notify(`自动记入了${what}`, { ...saved, book: made.undo }, undefined, true)
+      })
+      .catch(() => {})
+      .finally(() => (busy.current = false))
+  }, [state, today, open])
   const history = month !== now().slice(0, 7)
   const budget = history ? undefined : budgetState(state.book.budget, total.expense)
-  const bills = history ? [] : dueBills(state.book, today)
-  function skip(p: Preset) {
-    const presets = state.book.presets.map((x) => (x.id === p.id ? { ...x, skip: month } : x))
-    void commit({ ...state.book, presets }, `${p.note || p.category}本月不再提醒`)
-  }
+  const near = useMemo(() => upcoming(state.book, today), [state.book, today])
+  const bills = history ? [] : near
   // 立绘互动只在有表情图的主题里出现
   const stage = look.art && look.talk && casts[theme] ? theme : undefined
+  useEffect(() => (stage ? stamps(stage) : undefined), [stage])
   const her = useCompanion(stage, {
     hide,
     hour: +now().slice(11, 13),
@@ -276,14 +376,16 @@ function App({ initial }: { initial: Snapshot }) {
     const gone = seen ? Math.round((Date.parse(today) - Date.parse(seen)) / 86400000) : 0
     if (gone > 2 && !hide && +now().slice(11, 13) > 4) her.react('away', { days: chinese(gone) })
   }, [today])
-  // 月初十天里告知一次上个月的星报，不带任何数字
+  /** 有记录的月份，新的在前。 */
+  const months = useMemo(() => {
+    const seen = new Set<string>()
+    for (const e of state.book.entries) seen.add(e.date.slice(0, 7))
+    return [...seen].filter((m) => m <= today.slice(0, 7)).sort((a, b) => (a < b ? 1 : -1))
+  }, [state.book.entries, today])
+  // 上个月的星图还没看过，就在首页提一句，不带任何数字，看过或点掉为止
   const lastMonth = previousMonth(today.slice(0, 7))
   const reportReady =
-    !history &&
-    told.notify &&
-    told.report !== lastMonth &&
-    (demo || +today.slice(8) <= 10) &&
-    state.book.entries.some((e) => e.date.startsWith(lastMonth))
+    !history && told.notify && told.report !== lastMonth && months.includes(lastMonth)
   function openReport(m: string) {
     if (m === lastMonth) remember('report', m)
     read(m)
@@ -297,9 +399,12 @@ function App({ initial }: { initial: Snapshot }) {
     tell(undefined)
     select(entry)
   }
-  const speaking = !!stage && !analysis && !!her.line
+  const speaking = !toast?.plain && !!stage && at === 'home' && !!her.line
   // 她说完，撤销也随对话框一起收起
-  useEffect(() => (speaking ? () => tell(undefined) : undefined), [speaking])
+  useEffect(
+    () => (speaking ? () => tell((t) => (t?.plain ? t : undefined)) : undefined),
+    [speaking],
+  )
   function openPicture() {
     remember('unlock', 'seen')
     pick(false)
@@ -316,7 +421,7 @@ function App({ initial }: { initial: Snapshot }) {
   return (
     <Stage.Provider value={stage}>
       <div class={'root' + (look.art ? '' : ' plain')} data-theme={theme}>
-        <div class="world" aria-hidden="true" data-page={analysis ? 'stats' : 'home'}>
+        <div class="world" aria-hidden="true" data-page={at}>
           {stage ? (
             <Scene
               theme={stage}
@@ -345,15 +450,11 @@ function App({ initial }: { initial: Snapshot }) {
               </a>
             )}
             <nav>
-              <button aria-current={!analysis ? 'page' : undefined} onClick={() => page(false)}>
-                <BookOpen />
-                账单
-              </button>
+              {tab('home', '账单', BookOpen)}
+              {tab('calendar', '日历', CalendarDays)}
               {add}
-              <button aria-current={analysis ? 'page' : undefined} onClick={() => page(true)}>
-                <ChartColumn />
-                统计
-              </button>
+              {tab('stats', '统计', ChartColumn)}
+              {narrow && setup}
             </nav>
             <div class="right">
               {!inPreview && !native && (
@@ -370,25 +471,32 @@ function App({ initial }: { initial: Snapshot }) {
               >
                 <Palette />
               </button>
-              <button
-                class={learned ? 'settings' : 'settings fresh'}
-                aria-label="数据与设置"
-                onClick={() => settings(true)}
-              >
-                <Settings />
-                设置
-              </button>
+              {!narrow && setup}
               {add}
             </div>
           </div>
         </header>
-        <main class="wrap">
+        <main class="wrap" ref={main}>
           {update && (
             <button class="soft update" onClick={update}>
               新版本已就绪，点此更新
             </button>
           )}
-          {analysis ? (
+          {at === 'calendar' ? (
+            <Calendar
+              key={today}
+              book={state.book}
+              today={today}
+              hide={hide}
+              theme={theme}
+              live={!!stage}
+              edit={select}
+              pay={pay}
+              skip={skipBill}
+              plan={draft}
+              day={day}
+            />
+          ) : at === 'stats' ? (
             <Statistics
               key={today}
               entries={state.book.entries}
@@ -397,6 +505,8 @@ function App({ initial }: { initial: Snapshot }) {
               toggle={toggle}
               edit={select}
               report={openReport}
+              share={frame}
+              shelf={<Shelf months={months} theme={theme} art={look.art} open={openReport} />}
             />
           ) : (
             <>
@@ -492,46 +602,59 @@ function App({ initial }: { initial: Snapshot }) {
                       </button>
                     )}
                   </div>
-                  {bills.slice(0, 1).map((p) => {
-                    const name = p.note || p.category
+                  {bills.slice(0, 1).map((b) => {
+                    const name = nameOf(b.plan)
+                    const left = Math.round((Date.parse(b.due) - Date.parse(today)) / 86400000)
                     return (
-                      <div class="bill" key={p.id}>
-                        <Badge item={p} />
-                        <div>
+                      <div class="bill" key={b.plan.id}>
+                        <Badge item={b.plan} />
+                        <button
+                          class="what"
+                          aria-label={'在日历里看' + name}
+                          onClick={() => page('calendar', b.due)}
+                        >
                           <strong>{name}</strong>
-                          <small>
-                            每月 {p.day} 日 · {p.amount ? '¥ ' + value(p.amount) : '金额待填'}
+                          <small class={left < 0 ? 'late' : ''}>
+                            {left < 0
+                              ? `过期 ${-left} 天`
+                              : left
+                                ? ['', '明天', '后天'][left] || `${left} 天后`
+                                : '今天'}{' '}
+                            · {b.plan.amount ? '¥ ' + value(b.plan.amount) : '金额待填'}
                             {bills.length > 1 && ` · 还有 ${bills.length - 1} 笔`}
                           </small>
-                        </div>
-                        <button class="text" aria-label={'本月跳过' + name} onClick={() => skip(p)}>
+                        </button>
+                        <button
+                          class="text"
+                          aria-label={'跳过' + name}
+                          onClick={() => skipBill(b, false)}
+                        >
                           跳过
                         </button>
-                        <button class="soft" aria-label={'记入' + name} onClick={() => quick(p)}>
+                        <button class="soft" aria-label={'记入' + name} onClick={() => pay(b)}>
                           记入
                         </button>
                       </div>
                     )
                   })}
-                  {/* 同一时间最多一条：先是到期账单，再是解锁，最后是星图 */}
-                  {!bills.length &&
-                    (gift ? (
+                  {/* 到期账单之外最多再提一条：先是解锁，再是星图 */}
+                  {gift ? (
+                    <Notice
+                      title={`连续 ${unlockDays} 天了，有张画给你`}
+                      action="打开"
+                      open={openPicture}
+                      dismiss={() => remember('unlock', 'seen')}
+                    />
+                  ) : (
+                    reportReady && (
                       <Notice
-                        title={`连续 ${unlockDays} 天了，有张画给你`}
-                        action="打开"
-                        open={openPicture}
-                        dismiss={() => remember('unlock', 'seen')}
+                        title={chinese(+lastMonth.slice(5)) + '月连成了一个星座'}
+                        action="看看"
+                        open={() => openReport(lastMonth)}
+                        dismiss={() => remember('report', lastMonth)}
                       />
-                    ) : (
-                      reportReady && (
-                        <Notice
-                          title={chinese(+lastMonth.slice(5)) + '月连成了一个星座'}
-                          action="看看"
-                          open={() => openReport(lastMonth)}
-                          dismiss={() => remember('report', lastMonth)}
-                        />
-                      )
-                    ))}
+                    )
+                  )}
                   {!rows.length && (
                     <p class="mini-tip">点选项目填金额，固定金额可在「管理」中设置。</p>
                   )}
@@ -547,7 +670,7 @@ function App({ initial }: { initial: Snapshot }) {
                 <section class="overview">
                   <div class="heading">
                     <h2>支出趋势</h2>
-                    <button class="text" onClick={() => page(true)}>
+                    <button class="text" onClick={() => page('stats')}>
                       查看统计 <ArrowUpRight size={15} />
                     </button>
                   </div>
@@ -610,17 +733,14 @@ function App({ initial }: { initial: Snapshot }) {
             shortcut && (
               <Modal title="管理快捷键" close={() => manage(false)}>
                 <p>
-                  填写金额后，查看本月时轻点即可记入今天，留空则每次输入。房租、话费这类账单可设每月几号，到日子首页会提示。
+                  填写金额后，查看本月时轻点即可记入今天，留空则每次输入。房租、话费这类到日子要付的，在日历里新增定期账单。
                 </p>
                 <div class="option-list">
                   {state.book.presets.map((p) => (
                     <button onClick={() => select(p)}>
                       <Badge item={p} />
                       <span>{p.note || p.category}</span>
-                      <small>
-                        {p.day ? `每月 ${p.day} 日 · ` : ''}
-                        {p.amount ? '¥' + value(p.amount) : '自填金额'}
-                      </small>
+                      <small>{p.amount ? '¥' + value(p.amount) : '自填金额'}</small>
                       <span class="edit-shortcut">编辑</span>
                       <ChevronRight size={16} />
                     </button>
@@ -659,15 +779,36 @@ function App({ initial }: { initial: Snapshot }) {
           )}
           {reading && (
             <MonthReport
+              key={reading}
               book={state.book}
               month={reading}
+              months={months}
+              go={openReport}
               theme={theme}
               hide={hide}
               close={() => read(undefined)}
             />
           )}
+          {framed && (
+            <Share
+              book={state.book}
+              period={framed}
+              theme={theme}
+              today={today}
+              close={() => frame(undefined)}
+            />
+          )}
           {viewing && <Picture theme={theme} close={() => view(false)} />}
           {touring && <Tour theme={theme} close={finishGuide} />}
+          {plan && (
+            <PlanEditor
+              book={state.book}
+              draft={plan}
+              today={today}
+              close={() => draft(undefined)}
+              commit={commit}
+            />
+          )}
           {picking && (
             <Modal title="切换主题" close={() => pick(false)}>
               {(Object.keys(themes) as Theme[]).map((t) => (
@@ -719,6 +860,13 @@ function App({ initial }: { initial: Snapshot }) {
             <Preferences
               reminder={reminder.r}
               hide={hide}
+              bills={() => {
+                settings(false)
+                page('calendar')
+                requestAnimationFrame(() =>
+                  document.querySelector('.standing')?.scrollIntoView({ block: 'center' }),
+                )
+              }}
               shortcuts={() => {
                 settings(false)
                 manage(true)
@@ -738,7 +886,7 @@ function App({ initial }: { initial: Snapshot }) {
               learned={finishGuide}
               tour={() => {
                 settings(false)
-                page(false)
+                page('home')
                 guide(true)
               }}
               pristine={!demo && state.revision === 0}

@@ -23,7 +23,7 @@ test.describe('第一次打开', () => {
       for (const [i, target] of [
         '.presets',
         '.new',
-        'nav button:last-child',
+        'nav button:nth-of-type(4)',
         '.settings',
       ].entries()) {
         await expect(tour).toContainText(`${i + 1} / 4`)
@@ -43,7 +43,7 @@ test.describe('第一次打开', () => {
       await expect(tour).toHaveCount(0)
       await btn(page, '数据与设置').click()
       await page.getByText('功能指南').click()
-      await expect(page.getByRole('dialog')).toContainText('每月账单')
+      await expect(page.getByRole('dialog')).toContainText('定期账单')
       await btn(page, '带我走一遍').click()
       await btn(page, '跳过').click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -151,26 +151,32 @@ test('小屏选中人情后，对象和场合露在数字键上方', async ({ pa
     await expect(page.getByLabel('场合')).toHaveValue('生日')
   }
 })
-test('每月账单到日子提示，一点记入，也能跳过和撤销', async ({ page }) => {
+test('首页提一句要付的：一点记入，也能跳过和撤销，点名字去日历那天', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-10T09:00'))
   await page.goto('/')
   const bill = page.locator('.bill:not(.notice)')
   await expect(bill).toHaveCount(0)
-  await page.getByRole('button', { name: '管理' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /房租/ }).click()
-  await page.getByLabel('每月提醒').selectOption('5')
+  await btn(page, '日历').click()
+  await btn(page, '新增').click()
+  await page.getByLabel('名称').fill('房租')
   await page.getByLabel('金额（元）').fill('2500')
-  await btn(page, '保存快捷键').click()
-  await expect(bill).toContainText('每月 5 日 · ¥ 2,500.00')
-  await btn(page, '本月跳过房租').click()
+  await page.getByLabel('开始日期').fill('2026-12-12')
+  await expect(page.getByRole('dialog')).toContainText('每月 12 日，下一次 12 月 12 日')
+  await btn(page, '保存').click()
+  await btn(page, '账单').click()
+  await expect(bill).toContainText('后天 · ¥ 2,500.00')
+  await btn(page, '跳过房租').click()
   await expect(bill).toHaveCount(0)
   await btn(page, '撤销').click()
+  await btn(page, '在日历里看房租').click()
+  await expect(page.locator('.cell[aria-pressed=true]')).toHaveAttribute('data-day', '2026-12-12')
+  await btn(page, '账单').click()
   await btn(page, '记入房租').click()
   await expect(page.getByText('−2,500.00', { exact: true })).toBeVisible()
   await expect(bill).toHaveCount(0)
-  await page.clock.setFixedTime(new Date('2027-01-05T09:00'))
+  await page.clock.setFixedTime(new Date('2027-01-14T09:00'))
   await page.reload()
-  await expect(bill).toContainText('房租')
+  await expect(bill).toContainText('过期 2 天')
 })
 test('样式表的安全区与键盘变量有效', async ({ page }) => {
   await page.goto('/')

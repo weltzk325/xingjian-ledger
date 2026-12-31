@@ -4,6 +4,7 @@ import {
   CalendarPlus,
   Compass,
   ChevronRight,
+  CalendarDays,
   Pencil,
   Plus,
   Tags,
@@ -355,6 +356,8 @@ type Props = Parameters<typeof Backup>[0] & {
   reminder: Reminder
   saveReminder: (r: Reminder) => void
   shortcuts: () => void
+  /** 去日历页的定期账单。 */
+  bills: () => void
   hide: boolean
   /** 还没看过功能指南。 */
   fresh: boolean
@@ -414,6 +417,14 @@ export function Preferences(props: Props) {
           <span>每月预算</span>
           <small>
             {!props.book.budget ? '未设置' : props.hide ? '••••' : '¥' + money(props.book.budget)}
+          </small>
+          <ChevronRight />
+        </button>
+        <button onClick={props.bills}>
+          <CalendarDays />
+          <span>定期账单</span>
+          <small>
+            {props.book.plans?.length ? props.book.plans.length + ' 份' : '房租、话费、会员'}
           </small>
           <ChevronRight />
         </button>

@@ -1,4 +1,5 @@
-import { fresh, record, type Kind } from './model'
+import { fresh, record, type Cycle, type Kind, type Plan } from './model'
+import { occurrences } from './plans'
 import { now } from './storage'
 export function example() {
   const book = fresh()
@@ -69,14 +70,64 @@ export function example() {
     const item = { id: '', category: '人情', note: '', kind, amount, person, occasion }
     book.entries.push(record(item, now(d).slice(0, 11) + '20:00'))
   }
-  book.presets.push({
+  // 定期账单：以前的都付过，昨天那笔忘了，今天和往后几天各有几笔
+  const plans: [number, Cycle, number, string, string, number, Kind?][] = [
+    [-7, '月', 1, '宽带', '居家', 9900],
+    [-12, '月', 1, '健身', '娱乐', 9900],
+    [-19, '月', 1, '视频会员', '娱乐', 2500],
+    [-1, '周', 1, '鲜花', '居家', 3990],
+    [0, '月', 1, '水费', '居家', 0],
+    [2, '月', 1, '房租', '房租', 230000],
+    [3, '周', 2, '猫粮', '其他', 12800],
+  ]
+  const today = now().slice(0, 10)
+  book.plans = plans.map(([days, cycle, every, note, category, amount, kind = '支出'], i): Plan => {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    if (cycle === '周') d.setDate(d.getDate() - 7 * every * 20)
+    else d.setFullYear(d.getFullYear() - 1)
+    return {
+      id: 'demo-plan' + i,
+      category,
+      note,
+      kind,
+      amount,
+      cycle,
+      every,
+      start: now(d).slice(0, 10),
+    }
+  })
+  book.plans.push({
     id: 'demo-bill',
     category: '居家',
     note: '话费',
     kind: '支出',
     amount: 5900,
-    day: 1,
+    cycle: '月',
+    every: 1,
+    start: today.slice(0, 8) + '01',
   })
+  for (const p of book.plans)
+    for (const due of occurrences(p, p.start, today))
+      if (
+        due !== today &&
+        p.id !== 'demo-bill' &&
+        !(p.note === '鲜花' && occurrences(p, due, today).length === 1)
+      )
+        book.entries.push(
+          record(
+            {
+              id: '',
+              category: p.category,
+              note: p.note,
+              kind: p.kind,
+              amount: p.amount || 4260,
+              plan: p.id,
+              due,
+            },
+            due + 'T10:00',
+          ),
+        )
   book.budget = 400000
   return { book, revision: 0 }
 }

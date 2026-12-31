@@ -129,6 +129,8 @@ test('当月星轨：记过账的日子会亮', async ({ page }) => {
 })
 
 test('记完只占一行，能直接改刚才那笔，想看长篇再点开', async ({ browser }) => {
+  // 里面要真等七秒，机器忙时默认时限不够
+  test.setTimeout(40000)
   const context = await browser.newContext({
     reducedMotion: 'no-preference',
     viewport: { width: 390, height: 844 },

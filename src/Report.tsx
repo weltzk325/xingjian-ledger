@@ -1,80 +1,17 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { ArrowDownToLine, LockKeyhole, X } from 'lucide-preact'
+import { ArrowDownToLine, LockKeyhole, X, ChevronLeft, ChevronRight } from 'lucide-preact'
 import type { Book } from './model'
 import { Badge, Modal, money } from './ui'
-import { native, saveNative } from './native'
-import { chinese, drawn, monthReport, remark, tiles, type Figure, type Report } from './report'
+import { keep, load, outline, scenes, type Dot } from './picture'
+import { chinese, drawn, monthReport, remark, tiles, type Report } from './report'
 import { casts } from './mood'
+import { now } from './storage'
 import type { Theme } from './theme'
 
 const W = 1080
 const H = 2390
 /** 图的上半截是画，下半截是数字。 */
 const PICTURE = 1600
-const load = (src: string) =>
-  new Promise<HTMLImageElement>((done, fail) => {
-    const img = new Image()
-    img.onload = () => done(img)
-    img.onerror = fail
-    img.src = src
-  })
-type Dot = { x: number; y: number }
-/** 把星图图标的轮廓拆成线和点。每格 48，坐标在格内。 */
-async function outline({ cell }: Figure) {
-  const text = await (await fetch('./gpt-icons.svg')).text()
-  const group = new DOMParser().parseFromString(text, 'image/svg+xml').querySelectorAll('svg > g')[
-    cell
-  ]
-  // 放进页面才能量长度，Safari 对游离的图形返回 0
-  const stage = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  stage.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden'
-  document.body.append(stage)
-  const lines: Dot[][] = []
-  const nodes: Dot[] = []
-  let heart: Dot = { x: 24, y: 24 }
-  const copy = document.importNode(group, true)
-  copy.removeAttribute('transform')
-  stage.append(copy)
-  for (const el of copy.querySelectorAll<SVGGraphicsElement>('*')) {
-    if (el.tagName === 'g') continue
-    // 有的图标里还套着一层旋转
-    const turn = (el.parentNode as SVGGraphicsElement).getCTM()!
-    const at = (x: number, y: number) => ({
-      x: turn.a * x + turn.c * y + turn.e,
-      y: turn.b * x + turn.d * y + turn.f,
-    })
-    if (el.tagName === 'use') {
-      const dot = at(Number(el.getAttribute('x')), Number(el.getAttribute('y')))
-      if (el.getAttribute('xlink:href') === '#star') heart = dot
-      else nodes.push(dot)
-      continue
-    }
-    if (el.classList.contains('orbit') || el.classList.contains('detail')) continue
-    const shape = el as SVGGeometryElement
-    const length = shape.getTotalLength()
-    let line: Dot[] = []
-    for (let d = 0; d <= length; d += 0.35) {
-      const p = shape.getPointAtLength(d)
-      const { x, y } = at(p.x, p.y)
-      const last = line.at(-1)
-      // 一条路径里可能有几段，跳开的地方断线
-      if (last && Math.hypot(x - last.x, y - last.y) > 1.2) {
-        lines.push(line)
-        line = []
-      }
-      line.push({ x, y })
-    }
-    lines.push(line)
-  }
-  stage.remove()
-  return { lines, nodes, heart }
-}
-/** 主题画面里要露出来的那一块：左边缘，以及掌心那颗星（没有就从画面中间接）。 */
-const scenes: Record<Theme, { x: number; w: number; from: Dot }> = {
-  gpt: { x: 600, w: 1080, from: { x: 890, y: 605 } },
-  claude: { x: 0, w: 860, from: { x: 430, y: 120 } },
-  gemini: { x: 0, w: 860, from: { x: 430, y: 120 } },
-}
 /** lit 为假时只有暗星，不透露是什么星座。 */
 async function draw(r: Report, theme: Theme, lit: boolean, amounts: boolean) {
   const css = getComputedStyle(document.querySelector('.root')!)
@@ -330,37 +267,21 @@ async function draw(r: Report, theme: Theme, lit: boolean, amounts: boolean) {
   }
   return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.92))
 }
-/** 存图片：安卓走系统保存，手机浏览器走系统菜单里的「存储图像」，电脑直接下载。 */
-async function keep(blob: Blob, name: string) {
-  if (native) {
-    const url = await new Promise<string>((done) => {
-      const reader = new FileReader()
-      reader.onload = () => done(String(reader.result))
-      reader.readAsDataURL(blob)
-    })
-    return saveNative(native, name, blob.type, url)
-  }
-  const file = new File([blob], name, { type: blob.type })
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file] }).catch(() => {})
-    return
-  }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000)
-}
 /** 一个月连成的星座。只有用户点开才计算，再点一下才亮。 */
 export function MonthReport({
   book,
   month,
+  months,
+  go,
   theme,
   hide,
   close,
 }: {
   book: Book
   month: string
+  /** 有记录的月份，新的在前。 */
+  months: string[]
+  go: (month: string) => void
   theme: Theme
   hide: boolean
   close: () => void
@@ -370,6 +291,8 @@ export function MonthReport({
   const [amounts, write] = useState(false)
   const [dark, setDark] = useState('')
   const [bright, setBright] = useState('')
+  /** 等着存的那张，已经画好。换了选项就先作废。 */
+  const [ready, prepare] = useState<Blob>()
   useEffect(() => {
     if (!report) return
     let live = true
@@ -388,7 +311,41 @@ export function MonthReport({
       made.forEach((url) => URL.revokeObjectURL(url))
     }
   }, [report, theme])
+  const priced = amounts && !hide
+  useEffect(() => {
+    if (!report) return
+    let live = true
+    prepare(undefined)
+    void draw(report, theme, true, priced).then((b) => live && b && prepare(b))
+    return () => {
+      live = false
+    }
+  }, [report, theme, priced])
   const title = chinese(+month.slice(5)) + '月的星图'
+  const at = months.indexOf(month)
+  const turn = (
+    <div class="turn">
+      <button
+        class="icon"
+        aria-label="更早一个月"
+        disabled={at < 0 || at === months.length - 1}
+        onClick={() => go(months[at + 1])}
+      >
+        <ChevronLeft />
+      </button>
+      <span>
+        {month.slice(0, 4)} 年 {+month.slice(5)} 月{month === now().slice(0, 7) && ' · 到今天'}
+      </span>
+      <button
+        class="icon"
+        aria-label="更近一个月"
+        disabled={at <= 0}
+        onClick={() => go(months[at - 1])}
+      >
+        <ChevronRight />
+      </button>
+    </div>
+  )
   if (!report)
     return (
       <Modal title={title} close={close}>
@@ -397,6 +354,7 @@ export function MonthReport({
     )
   return (
     <Modal title={title} close={close}>
+      {months.length > 1 && turn}
       <button
         class={lit ? 'skychart lit' : 'skychart'}
         disabled={lit || !bright}
@@ -444,11 +402,8 @@ export function MonthReport({
         )}
         <button
           class="primary"
-          onClick={() =>
-            void draw(report, theme, true, amounts && !hide).then(
-              (b) => b && keep(b, `星图-${month}.jpg`),
-            )
-          }
+          disabled={!ready}
+          onClick={() => void keep(ready!, `星图-${month}.jpg`)}
         >
           <ArrowDownToLine size={18} />
           保存图片
@@ -459,6 +414,39 @@ export function MonthReport({
         只在这台设备上画出来，没有上传
       </small>
     </Modal>
+  )
+}
+/** 每个月一张，排在统计页上，随时能翻。 */
+export function Shelf({
+  months,
+  theme,
+  art,
+  open,
+}: {
+  months: string[]
+  theme: Theme
+  art: boolean
+  open: (month: string) => void
+}) {
+  const [this_, year] = [now().slice(0, 7), now().slice(0, 4)]
+  if (!months.length) return null
+  return (
+    <section class="shelf">
+      <div class="heading">
+        <h2>星图</h2>
+      </div>
+      <div class="cards">
+        {months.slice(0, 36).map((m) => (
+          <button key={m} aria-label={chinese(+m.slice(5)) + '月的星图'} onClick={() => open(m)}>
+            {art && (
+              <img src={`./${theme}-month-${+m.slice(5)}.avif`} alt="" loading="lazy" width={96} />
+            )}
+            <b>{+m.slice(5)} 月</b>
+            <small>{m === this_ ? '到今天' : m.slice(0, 4) === year ? '' : m.slice(0, 4)}</small>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 /** 首页上的一行告知。不弹窗，不带数字，点了才打开。 */

@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -32,12 +33,13 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
-/** 把打包在安装包里的网页显示出来，并补上浏览器没有的几样：保存文件、系统通知、返回键。 */
+/** 把打包在安装包里的网页显示出来，并补上浏览器没有的几样：保存文件、分享图片、系统通知、返回键。 */
 public class MainActivity extends Activity {
     // 账单数据库按这个地址存放，改动会让旧账单失联
     private static final String HOST = "appassets.androidplatform.net";
@@ -172,10 +174,7 @@ public class MainActivity extends Activity {
             if (file != null && pending != null)
                 // wt：覆盖已有文件时先清空，避免旧内容残留在末尾
                 try (OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
-                    // 图片以 data: 网址传过来，其余是文本
-                    out.write(pending.startsWith("data:image/")
-                            ? Base64.decode(pending.substring(pending.indexOf(',') + 1), Base64.DEFAULT)
-                            : pending.getBytes(StandardCharsets.UTF_8));
+                    out.write(bytes(pending));
                     ok = true;
                 } catch (IOException | RuntimeException e) {
                     Toast.makeText(this, "没有保存成功，请换个位置再试", Toast.LENGTH_LONG).show();
@@ -190,6 +189,13 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int request, String[] names, int[] results) {
         if (!getSystemService(NotificationManager.class).areNotificationsEnabled())
             Toast.makeText(this, "没有通知权限，只能在打开应用时提醒。可在系统设置里开启。", Toast.LENGTH_LONG).show();
+    }
+
+    /** 图片以 data: 网址传过来，其余是文本。 */
+    private static byte[] bytes(String content) {
+        return content.startsWith("data:image/")
+                ? Base64.decode(content.substring(content.indexOf(',') + 1), Base64.DEFAULT)
+                : content.getBytes(StandardCharsets.UTF_8);
     }
 
     /** 供网页调用，方法都在后台线程执行。 */
@@ -207,6 +213,22 @@ public class MainActivity extends Activity {
                     run("window.xjSaved&&xjSaved(false)");
                 }
             });
+        }
+
+        /** 图片写进应用自己的缓存，只把这一张的读取权交给用户选中的应用。 */
+        @JavascriptInterface
+        public void share(String name, String type, String content) {
+            try (OutputStream out = new FileOutputStream(Shared.fresh(MainActivity.this, name))) {
+                out.write(bytes(content));
+            } catch (IOException | RuntimeException e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "没有分享成功，可以先保存再发", Toast.LENGTH_LONG).show());
+                return;
+            }
+            Uri file = Shared.link(MainActivity.this, name);
+            Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, file)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(ClipData.newRawUri(null, file));
+            runOnUiThread(() -> startActivity(Intent.createChooser(send, null)));
         }
 
         @JavascriptInterface

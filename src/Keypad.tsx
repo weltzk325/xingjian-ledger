@@ -4,7 +4,10 @@ import { press } from './calc'
 
 const query = '(max-width: 820px)'
 /** 手机宽度用自带键盘，电脑直接打字。 */
-export function usePhone() {
+export const usePhone = () => useMedia(query)
+/** 底部导航出现的宽度，与 style.css 一致。 */
+export const useNarrow = () => useMedia('(max-width: 760px)')
+function useMedia(query: string) {
   const [phone, set] = useState(() => matchMedia(query).matches)
   useEffect(() => {
     const media = matchMedia(query)

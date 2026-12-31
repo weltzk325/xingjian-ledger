@@ -34,3 +34,40 @@ export function labelOf(text: string) {
   const at = words.findIndex((word) => word.test(text))
   return at < 0 ? undefined : at
 }
+
+/** 名字对应手绘图集里的第几格，14 是认不出时的标签。 */
+const cells: Record<string, number> = {
+  早餐: 0,
+  咖啡: 1,
+  拿铁咖啡: 1,
+  午餐: 2,
+  餐饮: 3,
+  零食: 4,
+  交通: 5,
+  购物: 6,
+  办公: 7,
+  学习: 8,
+  娱乐: 9,
+  居家: 10,
+  医疗: 11,
+  旅行: 12,
+  工资: 13,
+  兼职: 15,
+  房租: 16,
+  投资: 17,
+  人情: 18,
+  奖金: 19,
+}
+export const unknown = 14
+export type Glyph = { cell: number; thing?: number }
+/** 先认备注里的东西，再看分类，自建分类按名字认。 */
+export function glyph(item: { category: string; note: string }): Glyph {
+  const own = (name: string) => (Object.hasOwn(cells, name) ? cells[name] : undefined)
+  const named = own(item.note)
+  const known = own(item.category)
+  const thing =
+    named === undefined
+      ? (labelOf(item.note) ?? (known === undefined ? labelOf(item.category) : undefined))
+      : undefined
+  return { cell: named ?? known ?? unknown, ...(thing !== undefined && { thing }) }
+}

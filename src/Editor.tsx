@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Check, Plus, Trash2 } from 'lucide-preact'
-import { record, suits, validDate, type Book, type Kind, type Preset, type Entry } from './model'
+import {
+  record,
+  suits,
+  validDate,
+  type Book,
+  type Kind,
+  type Preset,
+  type Entry,
+  type Plan,
+} from './model'
 import { Badge, Modal, money } from './ui'
 import { now } from './storage'
 import { Keypad, usePhone } from './Keypad'
@@ -39,7 +48,7 @@ export function Editor({
   const [newCat, rename] = useState('')
   const [categories, setCats] = useState(book.categories)
   const [kinds, setKinds] = useState(book.kinds)
-  const [day, repeat] = useState(shortcut ? ((draft as Preset).day ?? 0) : 0)
+  const [monthly, repeat] = useState(false)
   const [person, meet] = useState(entry?.person ?? '')
   const [occasion, attend] = useState(entry?.occasion ?? '')
   const gift = !shortcut && isGift(item.category)
@@ -111,12 +120,11 @@ export function Editor({
         id: shortcut && editing ? item.id : crypto.randomUUID(),
         amount: shortcut && !amount.trim() ? 0 : calc(amount),
       }
-      if (day) Object.assign(p, { day }, item.skip && { skip: item.skip })
       let presets = book.presets
       if (pin || shortcut)
         presets =
           shortcut && editing ? presets.map((x) => (x.id === p.id ? p : x)) : [p, ...presets]
-      const next = { ...book, categories, kinds, presets }
+      const next: Book = { ...book, categories, kinds, presets }
       if (shortcut) {
         void commit(next, '快捷键已保存')
         return
@@ -125,11 +133,21 @@ export function Editor({
         ...(gift && person.trim() && { person: person.trim() }),
         ...(gift && occasion.trim() && { occasion: occasion.trim() }),
       }
+      // 从日历上记入的，带上是哪个定期账单的哪一期
+      const { plan, due } = draft as Partial<Entry>
+      const link = plan && due ? { plan, due } : {}
+      if (monthly) {
+        // 这一笔就是第一期
+        const start = when.slice(0, 10)
+        const made: Plan = { ...p, id: crypto.randomUUID(), cycle: '月', every: 1, start }
+        next.plans = [...(book.plans ?? []), made]
+        Object.assign(link, { plan: made.id, due: start })
+      }
       const entries = entry
         ? book.entries.map((x) =>
             x.id === entry.id ? revised(entry, { ...p, ...social, id: x.id, date: when }) : x,
           )
-        : [record({ ...p, ...social }, when), ...book.entries]
+        : [record({ ...p, ...social, ...link }, when), ...book.entries]
       void commit({ ...next, entries }, entry ? '账单已修改' : '已记一笔' + kind, when)
     } catch (e) {
       report((e as Error).message)
@@ -299,21 +317,6 @@ export function Editor({
             </div>
           </div>
         )}
-        {shortcut && (
-          <label class="time">
-            每月提醒
-            <select
-              aria-label="每月提醒"
-              value={day}
-              onChange={(e) => repeat(+e.currentTarget.value)}
-            >
-              <option value={0}>不提醒</option>
-              {Array.from({ length: 31 }, (_, i) => (
-                <option value={i + 1}>每月 {i + 1} 日</option>
-              ))}
-            </select>
-          </label>
-        )}
         <div class="extra">
           {!shortcut && (
             <div class="fields">
@@ -338,14 +341,28 @@ export function Editor({
           />
         </div>
         {!shortcut && (
-          <label class="toggle">
-            <input
-              type="checkbox"
-              checked={pin}
-              onChange={(e) => setPin(e.currentTarget.checked)}
-            />
-            同时设为固定快捷键
-          </label>
+          <div class="also">
+            {!entry && !(draft as Partial<Entry>).plan && (
+              <label class="toggle">
+                <input
+                  type="checkbox"
+                  aria-label="每个月这天都有这笔"
+                  checked={monthly}
+                  onChange={(e) => repeat(e.currentTarget.checked)}
+                />
+                每月都有
+              </label>
+            )}
+            <label class="toggle">
+              <input
+                type="checkbox"
+                aria-label="同时设为固定快捷键"
+                checked={pin}
+                onChange={(e) => setPin(e.currentTarget.checked)}
+              />
+              存为快捷键
+            </label>
+          </div>
         )}
         <div class="actions">
           {editing && (

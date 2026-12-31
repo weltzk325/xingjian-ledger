@@ -2,6 +2,8 @@
 type Shell = {
   /** 打开系统的保存界面，结果由 xjSaved 返回。 */
   save(name: string, type: string, content: string): void
+  /** 弹出系统分享菜单，图片只放在应用自己的缓存里，由被选中的应用读走。 */
+  share(name: string, type: string, content: string): void
   /** at 为下次提醒的毫秒时间，0 表示关闭；之后每天按 time 重复。 */
   remind(at: number, time: string): void
   askNotify(): void
@@ -26,6 +28,8 @@ export function saveNative(shell: Shell, name: string, type: string, content: st
     shell.save(name, type, content)
   })
 }
+export const shareNative = (shell: Shell, name: string, type: string, content: string) =>
+  shell.share(name, type, content)
 export function connectNative() {
   if (!native) return
   host.xjSaved = (ok) => {

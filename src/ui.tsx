@@ -52,30 +52,30 @@ import {
   type LucideIcon,
 } from 'lucide-preact'
 import type { Preset } from './model'
-import { labelOf } from './labels'
-/** 线条图标，以及它在手绘图集 *-icons.webp（4 列 × 5 行）里的序号。 */
-const icons: Record<string, [LucideIcon, number]> = {
-  早餐: [Croissant, 0],
-  咖啡: [Coffee, 1],
-  拿铁咖啡: [Coffee, 1],
-  午餐: [Soup, 2],
-  餐饮: [Utensils, 3],
-  零食: [Cookie, 4],
-  交通: [TrainFront, 5],
-  购物: [ShoppingBag, 6],
-  办公: [BriefcaseBusiness, 7],
-  学习: [BookOpen, 8],
-  娱乐: [Gamepad2, 9],
-  居家: [House, 10],
-  医疗: [HeartPulse, 11],
-  旅行: [Plane, 12],
-  工资: [Wallet, 13],
-  兼职: [Laptop, 15],
-  房租: [KeyRound, 16],
-  投资: [Sprout, 17],
-  人情: [Gift, 18],
-  奖金: [Trophy, 19],
-}
+import { glyph, type Glyph } from './labels'
+/** 线条图标，顺序与手绘图集 *-icons.webp（4 列 × 5 行）相同。 */
+const icons: LucideIcon[] = [
+  Croissant,
+  Coffee,
+  Soup,
+  Utensils,
+  Cookie,
+  TrainFront,
+  ShoppingBag,
+  BriefcaseBusiness,
+  BookOpen,
+  Gamepad2,
+  House,
+  HeartPulse,
+  Plane,
+  Wallet,
+  Tag,
+  Laptop,
+  KeyRound,
+  Sprout,
+  Gift,
+  Trophy,
+]
 /** 与 labels.ts 同序，给没有手绘标签的主题用。 */
 const things: LucideIcon[] = [
   Smartphone,
@@ -110,16 +110,12 @@ const things: LucideIcon[] = [
 /** 4 列图集里第 cell 格的背景位置。 */
 const spot = (cell: number, rows: number) =>
   `${((cell % 4) * 100) / 3}% ${(Math.floor(cell / 4) * 100) / (rows - 1)}%`
-/** 先认备注里的东西，再看分类，自建分类按名字认。 */
+export const iconOf = ({ cell, thing }: Glyph) =>
+  thing === undefined ? icons[cell] : things[thing]
 export function Badge({ item }: { item: Pick<Preset, 'category' | 'note'> }) {
-  const own = (name: string) => (Object.hasOwn(icons, name) ? icons[name] : undefined)
-  const named = own(item.note)
-  const known = own(item.category)
-  const thing = named
-    ? undefined
-    : (labelOf(item.note) ?? (known ? undefined : labelOf(item.category)))
-  const [icon, cell] = named ?? known ?? [Tag, 14]
-  const Icon = thing === undefined ? icon : things[thing]
+  const mark = glyph(item)
+  const { cell, thing } = mark
+  const Icon = iconOf(mark)
   return (
     <span
       class={thing === undefined ? 'badge' : 'badge thing'}

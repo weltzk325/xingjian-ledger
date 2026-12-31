@@ -1,4 +1,4 @@
-import { summary, type Book } from './model.ts'
+import { regular, summary, type Book } from './model.ts'
 import type { Theme } from './theme.ts'
 
 const digits = '零一二三四五六七八九'
@@ -74,7 +74,7 @@ const byCategory: Record<string, Figure> = {
 }
 const unnamed = figure(14, '无名座', '一样还没有名字的东西', '别的什么')
 /** 一笔账是什么图形，只看分类。 */
-const figureOf = (category: string) =>
+export const figureOf = (category: string) =>
   Object.hasOwn(byCategory, category) ? byCategory[category] : unnamed
 
 /** 每月专属插画怎么摆：画面往下让多少，星座的中心、每格放大多少，画面要不要缩小，主星用虚线连到哪一点。坐标按 1080 宽算。 */
@@ -142,9 +142,7 @@ export function monthReport(book: Book, month: string): Report | undefined {
     byDay.set(d, (byDay.get(d) ?? 0) + (e.kind === '支出' ? e.amount : 0))
   }
   // 房租这类每月固定的账不参选，否则每个月都是同一个图形
-  const fixed = (e: (typeof rows)[0]) =>
-    e.category === '房租' ||
-    book.presets.some((p) => p.day && p.category === e.category && p.note === e.note)
+  const fixed = (e: (typeof rows)[0]) => e.category === '房租' || regular(book, e)
   const free = spent.filter((e) => !fixed(e))
   const pool = free.length ? free : spent.length ? spent : rows
   const biggest = pool.reduce((a, b) => (b.amount > a.amount ? b : a))
@@ -238,7 +236,9 @@ export const remark = (r: Report, theme: Theme) => {
 /** 最长连续记账的天数，以及到今天为止还没断的天数（今天还没记也不算断）。 */
 export function streaks(dates: Iterable<string>, today: string) {
   const day = (d: string) => Math.round(Date.parse(d + 'T00:00Z') / 86400000)
-  const all = [...new Set([...dates].map((d) => day(d.slice(0, 10))))].sort((a, b) => a - b)
+  const kept = new Set<string>()
+  for (const d of dates) kept.add(d.slice(0, 10))
+  const all = [...kept].map(day).sort((a, b) => a - b)
   const now = day(today)
   let best = 0
   let run = 0

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { Search, X, SlidersHorizontal, Pencil, ChevronRight } from 'lucide-preact'
+import { Search, X, SlidersHorizontal, ChevronRight } from 'lucide-preact'
 import type { Entry } from './model'
 import { Badge, money } from './ui'
 import { now } from './storage'
@@ -137,10 +137,6 @@ export function Journal({
               <b class={e.kind === '收入' ? 'positive' : ''}>
                 {hide ? '••••' : (e.kind === '支出' ? '−' : '+') + money(e.amount)}
               </b>
-              <span class="edit-label">
-                <Pencil size={14} />
-                编辑
-              </span>
             </button>
           ))}
         </div>

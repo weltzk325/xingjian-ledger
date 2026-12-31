@@ -17,9 +17,9 @@ export interface Item {
   amount: number
 }
 export interface Preset extends Item {
-  /** 每月几号到期。缺省为不按月提醒。 */
+  /** 0.7 用它表示每月几号到期，现在打开时会改成定期账单，见 plans.ts 的 adopt。 */
   day?: number
-  /** 选择跳过的月份，形如 2026-12。 */
+  /** 同上，选择跳过的月份，形如 2026-12。 */
   skip?: string
 }
 export interface Entry extends Item {
@@ -28,6 +28,21 @@ export interface Entry extends Item {
   /** 人情往来的对象与场合。 */
   person?: string
   occasion?: string
+  /** 由哪个定期账单记入，以及是哪一期（到期日，形如 2026-12-05）。 */
+  plan?: string
+  due?: string
+}
+export type Cycle = '日' | '周' | '月' | '年'
+/** 定期账单：每 every 个 cycle 一次，从 start 算起。amount 为 0 表示每次金额不同。 */
+export interface Plan extends Item {
+  cycle: Cycle
+  every: number
+  start: string
+  end?: string
+  /** 选择跳过的那几期，存到期日。 */
+  skips?: string[]
+  /** 从这天起，到期自动记入。每记一次就往后挪，撤销或删掉的不会再自动冒出来。 */
+  auto?: string
 }
 export interface Book {
   version: 1
@@ -37,6 +52,8 @@ export interface Book {
   channels?: string[]
   /** 每月支出预算，单位分。缺省为未设置。 */
   budget?: number
+  /** 定期账单。0.7 及更早的账本没有这一项。 */
+  plans?: Plan[]
   presets: Preset[]
   entries: Entry[]
 }
@@ -129,25 +146,10 @@ export function record(p: Item & Partial<Entry & Preset>, date: string): Entry {
   const { channel: _, day: _day, skip: _skip, ...rest } = p
   return { ...rest, id: crypto.randomUUID(), date, source: '手记' }
 }
-/** 到了每月约定的那天、本月还没记过、也没选跳过的快捷键。小月没有的日子算月底。
- *  同分类且备注含快捷键名称就算记过，所以备注写成「房租 12 月」也认得。 */
-export function dueBills(book: Book, today: string) {
-  const month = today.slice(0, 7)
-  const last = new Date(+today.slice(0, 4), +today.slice(5, 7), 0).getDate()
-  const waiting = book.presets.filter(
-    (p) => p.day && p.skip !== month && Math.min(p.day, last) <= +today.slice(8, 10),
-  )
-  if (!waiting.length) return waiting
-  const rows = book.entries.filter((e) => e.date.startsWith(month))
-  return waiting.filter(
-    (p) =>
-      !rows.some(
-        (e) =>
-          e.kind === p.kind &&
-          e.category === p.category &&
-          (e.note || e.category).includes(p.note || p.category),
-      ),
-  )
+/** 是不是定期要付的那种账：从日历上记的，或者和某个定期账单同类同名。 */
+export function regular(book: Pick<Book, 'plans' | 'presets'>, e: Entry) {
+  const same = (p: Item) => p.category === e.category && p.note === e.note
+  return !!e.plan || !!book.plans?.some(same) || book.presets.some((p) => p.day && same(p))
 }
 export function summary(rows: Entry[], month = '') {
   let income = 0,
@@ -160,15 +162,15 @@ export function summary(rows: Entry[], month = '') {
   return { income, expense, balance: income - expense }
 }
 export function validDate(value: string) {
-  if (
-    typeof value !== 'string' ||
-    value.startsWith('0000') ||
-    !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)
-  )
-    return false
-  const d = new Date(value + 'Z')
-  return Number.isFinite(+d) && d.toISOString().slice(0, 16) === value
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)) return false
+  // 每次保存都要把整本账查一遍，几万笔都去造 Date 太慢，直接算
+  const [year, month, day] = [+value.slice(0, 4), +value.slice(5, 7), +value.slice(8, 10)]
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+  return year > 0 && day > 0 && day <= days && +value.slice(11, 13) < 24 && +value.slice(14) < 60
 }
+export const validDay = (value: unknown): value is string =>
+  typeof value === 'string' && validDate(value + 'T00:00')
 export function validate(b: Book) {
   const fail = () => {
     throw Error('账本结构、金额或日期无效，请检查文件')
@@ -208,7 +210,8 @@ export function validate(b: Book) {
       !Object.values(b.kinds).every((k) => k === '支出' || k === '收入'))
   )
     fail()
-  for (const rows of [b.presets, b.entries]) {
+  if (b.plans !== undefined && !Array.isArray(b.plans)) fail()
+  for (const rows of [b.presets, b.entries, b.plans ?? []]) {
     const ids = new Set()
     for (const r of rows) {
       if (
@@ -230,6 +233,15 @@ export function validate(b: Book) {
         const e = r as Entry
         if (!r.amount || !validDate(e.date) || !label(e.source)) fail()
         for (const extra of [e.person, e.occasion]) if (extra !== undefined && !label(extra)) fail()
+        if (e.plan !== undefined && !label(e.plan, 300)) fail()
+        if (e.due !== undefined && !validDay(e.due)) fail()
+      } else if (rows === b.plans) {
+        const { cycle, every, start, end, skips, auto } = r as Plan
+        if (!['日', '周', '月', '年'].includes(cycle)) fail()
+        if (!Number.isInteger(every) || every < 1 || every > 366) fail()
+        if (!validDay(start) || (end !== undefined && !validDay(end))) fail()
+        if (skips !== undefined && !(Array.isArray(skips) && skips.every(validDay))) fail()
+        if (auto !== undefined && !validDay(auto)) fail()
       } else {
         const { day, skip } = r as Preset
         if (day !== undefined && !(Number.isInteger(day) && day >= 1 && day <= 31)) fail()
@@ -242,6 +254,7 @@ export function validate(b: Book) {
 export function restore(raw: string): Book {
   return validate(JSON.parse(raw))
 }
+const differ = (a: unknown, b: unknown) => a !== b && JSON.stringify(a) !== JSON.stringify(b)
 export function merge(local: Book, incoming: Book) {
   let conflicts = 0
   function union<T extends Item>(a: T[], b: T[]) {
@@ -250,7 +263,8 @@ export function merge(local: Book, incoming: Book) {
     for (const item of b) {
       const old = byId.get(item.id)
       if (!old) result.push({ ...item })
-      else if (Object.keys(item).some((k) => old[k as keyof T] !== item[k as keyof T])) conflicts++
+      else if (Object.keys(item).some((k) => differ(old[k as keyof T], item[k as keyof T])))
+        conflicts++
     }
     return result
   }
@@ -270,6 +284,9 @@ export function merge(local: Book, incoming: Book) {
     }),
     entries: union(local.entries, incoming.entries),
     presets: union(local.presets, incoming.presets),
+    ...((local.plans || incoming.plans) && {
+      plans: union(local.plans ?? [], incoming.plans ?? []),
+    }),
   })
   return { book, conflicts }
 }

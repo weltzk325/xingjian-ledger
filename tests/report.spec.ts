@@ -63,7 +63,7 @@ test('星图只告知一行、不带数字；点开先看有用的数，点亮�
   await expect(btn(page, '数据与设置')).toBeVisible()
   await expect(notice).toHaveCount(0)
 })
-test('隐藏金额时月报不显示金额，也不能写进图里，可在提醒里关掉告知，过了月初不再提', async ({
+test('隐藏金额时月报不显示金额，也不能写进图里，可在提醒里关掉告知，没看过就一直提到看过为止', async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date('2026-12-01T09:00'))
@@ -86,9 +86,10 @@ test('隐藏金额时月报不显示金额，也不能写进图里，可在提�
   await page.evaluate(() => localStorage.setItem('yl-report-notify', 'on'))
   await page.reload()
   await expect(page.locator('.notice')).toBeVisible()
-  await page.clock.setFixedTime(new Date('2026-12-11T09:00'))
+  await page.clock.setFixedTime(new Date('2026-12-21T09:00'))
   await page.reload()
-  await expect(btn(page, '数据与设置')).toBeVisible()
+  await page.locator('.notice .text').click()
+  await btn(page, '关闭').click()
   await expect(page.locator('.notice')).toHaveCount(0)
 })
 test('以前的月份在统计页打开星图，本月还没过完时没有', async ({ page }) => {

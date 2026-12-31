@@ -10,6 +10,8 @@ import {
   Sparkles,
   Target,
   Zap,
+  PawPrint,
+  Share2,
 } from 'lucide-preact'
 import { Modal } from './ui'
 import { themes, type Theme } from './theme'
@@ -27,14 +29,14 @@ const steps = [
     text: '金额可以直接写算式，例如 12.5+8。分类选「人情」，还能写下对象和场合。',
   },
   {
-    at: 'nav button:last-child',
+    at: 'nav button:nth-of-type(4)',
     title: '钱花在哪，看统计',
     text: '按周、月、年看。折线和圆环都能点开看账单，人情往来会按人算净额。',
   },
   {
-    at: '.theme-button, .settings',
-    title: '换主题，管备份',
-    text: '调色盘换主题。齿轮里有预算、提醒、分类和功能指南。账单只存在这台设备里，请隔一阵导出一次备份。',
+    at: '.settings',
+    title: '预算和备份在这里',
+    text: '还有提醒、分类和功能指南。账单只存在这台设备里，请隔一阵导出一次备份。换主题点右上角的调色盘。',
   },
 ]
 export function Tour({ theme, close }: { theme: Theme; close: () => void }) {
@@ -109,7 +111,12 @@ export function Tour({ theme, close }: { theme: Theme; close: () => void }) {
 
 const features = [
   [Zap, '一键记账', '在「管理」里写好固定金额，点一下就记入今天。金额也能写算式，例如 12.5+8。'],
-  [CalendarClock, '每月账单', '房租、话费在「管理」里选每月几号，到那天首页会提示。'],
+  [
+    CalendarClock,
+    '定期账单',
+    '房租、话费在日历里点「＋」，或记一笔时勾「每月都有」。到那天点一下记入，金额固定的可以自动记。',
+  ],
+  [PawPrint, '日历上的小兽', '拎起来放到哪天，她就说那天要付什么。抓她不同的地方，反应也不同。'],
   [Gift, '人情往来', '分类选「人情」，写下对象和场合，统计页按人算净额。'],
   [
     Tags,
@@ -123,6 +130,11 @@ const features = [
     '记账、藏金额、快超支时都有反应。点一下，会说今天还能花多少，多点几下试试。',
   ],
   [ScrollText, '每月星图', '每个月的账连成一个星座。月初告诉你，以前的在统计页看。'],
+  [
+    Share2,
+    '分享图',
+    '统计页右上角，周、月、年各有三种样子。不带金额、备注和人名，不想露的可以点掉。',
+  ],
   [History, '备份', '账单只在这台设备里。请定期导出 JSON，可以完整恢复。'],
 ] as const
 export function Guide({ close, tour }: { close: () => void; tour: () => void }) {

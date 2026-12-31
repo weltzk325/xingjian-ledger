@@ -27,5 +27,6 @@ export function revise(b: Book, old: string, raw: string, moveTo?: string, scope
     categories: next,
     entries: b.entries.map(remap),
     presets: b.presets.map(remap),
+    ...(b.plans && { plans: b.plans.map(remap) }),
   })
 }

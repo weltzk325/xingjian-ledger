@@ -4,6 +4,7 @@ import { merge, restore, upgrade, type Book } from './model'
 import { Modal } from './ui'
 import { csv, save } from './files'
 import { now } from './storage'
+import { adopt } from './plans'
 import { native } from './native'
 import type { Commit } from './Editor'
 
@@ -53,7 +54,8 @@ export function Backup({
       prepare(undefined)
       if (file.size > 64 * 1024 * 1024) throw Error('文件过大')
       const incoming = restore(await file.text())
-      prepare(pristine ? { book: upgrade(incoming), conflicts: 0 } : merge(book, incoming))
+      const next = pristine ? { book: upgrade(incoming), conflicts: 0 } : merge(book, incoming)
+      prepare({ ...next, book: adopt(next.book, now().slice(0, 10)) })
     } catch {
       report('无法读取。请选择本应用导出的有效 JSON 备份，大小不超过 64 MB。')
     }

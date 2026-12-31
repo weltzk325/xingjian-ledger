@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  dueBills,
   fresh,
   merge,
   record,
@@ -91,34 +90,11 @@ test('改名带着归属走，可以改成另一边或通用，特殊名称安�
   for (const kinds of [[], null, 'x', { 餐饮: '别的' }])
     assert.throws(() => validate({ ...b, kinds } as never))
 })
-test('每月账单：到日子才提示，记过或跳过就不再提示，小月按月底算', () => {
+test('旧快捷键上的每月几号仍能通过校验，坏数据被拒', () => {
   const b = fresh()
-  const rent = b.presets.find((p) => p.note === '房租')!
-  Object.assign(rent, { day: 31, amount: 250000 })
-  validate(b)
-  const due = (book: Book, day: string) => dueBills(book, day).map((p) => p.note)
-  assert.deepEqual(due(b, '2026-02-27'), [])
-  assert.deepEqual(due(b, '2026-02-28'), ['房租'])
-  assert.deepEqual(due(b, '2026-03-30'), [])
-  const paid = {
-    ...b,
-    entries: [entry('房租', '支出', 260000, '2026-02-10T09:00', { note: '房租 2 月' })],
-  }
-  assert.deepEqual(due(paid, '2026-02-28'), [])
-  assert.deepEqual(due(paid, '2026-03-31'), ['房租'])
-  // 同分类的别的账单不算
-  const other = {
-    ...b,
-    entries: [entry('房租', '支出', 100, '2026-02-10T09:00', { note: '中介费' })],
-  }
-  assert.deepEqual(due(other, '2026-02-28'), ['房租'])
-  const skipped = {
-    ...b,
-    presets: b.presets.map((p) => (p === rent ? { ...p, skip: '2026-02' } : p)),
-  }
-  assert.deepEqual(due(validate(skipped), '2026-02-28'), [])
-  assert.deepEqual(due(skipped, '2026-04-30'), ['房租'])
-  const made = record(rent, '2026-02-28T09:00')
+  const rent = { ...b.presets.find((p) => p.note === '房租')!, day: 31, amount: 250000 }
+  validate({ ...b, presets: [rent] })
+  const made = record({ ...rent, skip: '2026-02' }, '2026-02-28T09:00')
   assert.ok(!('day' in made) && !('skip' in made))
   for (const bad of [{ day: 0 }, { day: 32 }, { day: 1.5 }, { skip: '2月' }])
     assert.throws(() => validate({ ...b, presets: [{ ...rent, ...bad }] }))

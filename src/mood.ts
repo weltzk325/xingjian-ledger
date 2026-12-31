@@ -1,4 +1,4 @@
-import type { budgetState, Entry, Preset } from './model'
+import { regular, type Book, type budgetState, type Entry } from './model.ts'
 import type { Theme } from './theme'
 import { isGift } from './gifts.ts'
 
@@ -412,15 +412,13 @@ export function resting(now: { hide: boolean; hour: number }): Mood {
  */
 export function judge(
   entry: Entry,
-  before: { entries: Entry[]; presets: Preset[]; budget?: number },
+  before: Pick<Book, 'entries' | 'presets' | 'plans' | 'budget'>,
   level: { was?: Level; now?: Level },
 ): Cue {
   if (entry.kind === '收入')
     return entry.person ? 'gift' : /工资|薪|奖金/.test(entry.category) ? 'wage' : 'income'
   if (level.now !== level.was && (level.now === 'over' || level.now === 'near')) return level.now
-  const planned =
-    entry.category === '房租' ||
-    before.presets.some((p) => p.day && p.category === entry.category && p.note === entry.note)
+  const planned = entry.category === '房租' || regular(before, entry)
   if (!planned && entry.amount >= 20000) {
     const usual = before.entries
       .filter((e) => e.kind === '支出')

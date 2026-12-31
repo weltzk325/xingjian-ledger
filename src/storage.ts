@@ -1,5 +1,6 @@
 import { openDB } from 'idb'
 import { fresh, upgrade, validate, type Book } from './model'
+import { adopt } from './plans'
 export interface Snapshot {
   revision: number
   book: Book
@@ -35,6 +36,11 @@ export function loadBook(): Promise<Snapshot> {
     return value
       ? { ...value, book: upgrade(validate(value.book)) }
       : { revision: 0, book: fresh() }
+  }).then(async (old) => {
+    const book = adopt(old.book, now().slice(0, 10))
+    if (book === old.book) return old
+    // 改动了数据的样子，先留一份原来的。存不下就只在这次打开时生效，下次再试
+    return write(book, old.revision, '改为定期账单').catch(() => ({ ...old, book }))
   })
 }
 class Conflict extends Error {}
@@ -92,7 +98,9 @@ export function listPoints(): Promise<Point[]> {
   return using(async (db) => (await db.get('local', 'points')) ?? [])
 }
 export function readPoint(id: string): Promise<Book> {
-  return using(async (db) => upgrade(validate(await db.get('local', 'point:' + id))))
+  return using(async (db) =>
+    adopt(upgrade(validate(await db.get('local', 'point:' + id))), now().slice(0, 10)),
+  )
 }
 /** 账本无法通过校验时，取出原始内容供导出，不做任何改写。 */
 export function readRaw(): Promise<Snapshot | undefined> {

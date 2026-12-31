@@ -1,7 +1,8 @@
+import type { ComponentChildren } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
-import { ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-preact'
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Share2 } from 'lucide-preact'
 import { summary, type Entry, type Kind } from './model'
-import { period, shift, trend, type Unit } from './period'
+import { period, shift, trend, type Period, type Unit } from './period'
 import { now } from './storage'
 import { Modal, money, Badge } from './ui'
 import { Donut } from './Donut'
@@ -256,6 +257,8 @@ export function Statistics({
   edit,
   month,
   report,
+  share,
+  shelf,
 }: {
   entries: Entry[]
   hide: boolean
@@ -263,6 +266,9 @@ export function Statistics({
   edit: (e: Entry) => void
   month: string
   report: (month: string) => void
+  share: (p: Period) => void
+  /** 每月星图那一排。 */
+  shelf: ComponentChildren
 }) {
   const today = now().slice(0, 10)
   const [anchor, change] = useState(today.startsWith(month) ? today : month + '-01')
@@ -317,6 +323,11 @@ export function Statistics({
               本{unit}
             </button>
           )}
+          {!!rows.length && (
+            <button class="icon share-it" aria-label="分享" onClick={() => share(p)}>
+              <Share2 size={19} />
+            </button>
+          )}
         </div>
       </div>
       <div class="report-top">
@@ -335,6 +346,7 @@ export function Statistics({
           <b>{amount(total.balance)}</b>
         </div>
       </div>
+      {shelf}
       <div class="stats-grid">
         <section class="trends">
           <div class="heading">

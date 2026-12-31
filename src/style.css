@@ -333,6 +333,8 @@ input::placeholder {
   border: none;
   background: none;
   font-size: 31px;
+  /* 写算式时字会变小，行高不跟着变，下面的键盘才不会跳 */
+  line-height: 46px;
   font-weight: 500;
   outline: none;
 }
@@ -729,18 +731,6 @@ nav .new {
 }
 .positive {
   color: var(--positive);
-}
-.edit-label {
-  display: flex;
-  align-items: center;
-  font-size: 12px;
-  color: var(--muted);
-  gap: 5px;
-  flex: none;
-  margin-left: 14px;
-}
-.edit-label svg {
-  display: none;
 }
 .presets {
   display: grid;
@@ -1217,7 +1207,6 @@ nav .new {
   .tool:hover,
   .text:hover,
   .right button:hover,
-  .row:hover .edit-label,
   a:hover {
     color: var(--ink);
   }
@@ -1383,15 +1372,20 @@ nav .new {
   }
   .figures {
     margin-top: 17px;
-    gap: 18px;
+    gap: 11px;
   }
   .figures > div {
-    display: block;
+    gap: 5px;
+  }
+  .figures > div + div {
+    padding-left: 11px;
+  }
+  .figures small {
+    font-size: 12px;
   }
   .figures b {
-    display: block;
-    margin-top: 5px;
-    font-size: 16px;
+    font-size: 14px;
+    font-weight: 500;
   }
   .figures > div + div {
     padding-left: 18px;
@@ -1466,9 +1460,6 @@ nav .new {
   }
   .row small {
     margin-top: 2px;
-  }
-  .edit-label {
-    margin-left: 0;
   }
   .empty {
     padding: 28px 0 18px;
@@ -2512,7 +2503,9 @@ nav .new {
   border-radius: 14px;
   background: var(--veil);
 }
-.bill > div {
+.bill > .what {
+  display: block;
+  text-align: left;
   flex: 1;
   min-width: 0;
 }
@@ -3281,4 +3274,1701 @@ dialog.tour::backdrop {
 .reward svg {
   margin-left: auto;
   color: var(--muted);
+}
+
+/* —— 日历 —— */
+:root {
+  /* 弹一下再停住，不认识 linear() 的旧系统退回贝塞尔 */
+  --spring: cubic-bezier(0.3, 1.7, 0.45, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(
+      0,
+      0.31 6%,
+      0.82 13%,
+      1.12 20%,
+      1.19 26%,
+      1.1 36%,
+      0.98 47%,
+      0.965 55%,
+      1 71%,
+      1.006 82%,
+      1
+    );
+  }
+}
+.root {
+  --steel: #b9cbe2;
+  --spark: #dbe8fb;
+  /* 转着的刻度环、伸到边上的胶带不把页面撑宽 */
+  overflow-x: clip;
+}
+.root[data-theme='claude'] {
+  --steel: #8a6a50;
+  --spark: #dd8f62;
+}
+.root[data-theme='gemini'] {
+  --steel: #c3b5ea;
+  --spark: #dccfff;
+}
+.almanac {
+  position: relative;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.crown {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 94px;
+  padding-bottom: 14px;
+}
+.crown h2 {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--hero-ink);
+}
+.crown h2 small {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--hero-soft);
+}
+.crown h2 .icon {
+  width: 34px;
+  min-height: 34px;
+  color: var(--hero-soft);
+}
+.crown h2 .icon:first-of-type {
+  margin-left: 4px;
+}
+.crown h2 .text {
+  min-height: 30px;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.crown p {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 40px;
+  color: var(--hero-soft);
+}
+.crown p small {
+  font-size: 12px;
+}
+.crown p b {
+  font-size: 31px;
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  color: var(--hero-ink);
+}
+
+/* 一扇有厚度的窗，她就趴在窗沿上 */
+.pane {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  margin: 0 -8px;
+  padding: 0 8px 8px;
+  border-radius: 28px;
+  transform-origin: 50% 0;
+}
+/* GPT：望远镜的一片圆镜。外圈是能拨的刻度环，里面隔着镜片看星云和日期 */
+.pane.scope {
+  --ring: 7.3%;
+  aspect-ratio: 1;
+  margin: 0 max(-8px, (100% - 440px) / 2);
+  padding: 0;
+  border-radius: 50%;
+}
+.bezel {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+  /* 车出来的金属：光从左上来，绕着圈明暗交替 */
+  background:
+    radial-gradient(
+      closest-side,
+      transparent 85%,
+      #0006 85.5%,
+      transparent 88%,
+      transparent 96%,
+      #0007
+    ),
+    conic-gradient(
+      from 312deg,
+      #8ea6c6,
+      #42526a 9%,
+      #232e40 20%,
+      #394a63 33%,
+      #1b2433 47%,
+      #2a374b 58%,
+      #55698a 68%,
+      #212c3d 79%,
+      #46597a 91%,
+      #8ea6c6
+    );
+  box-shadow:
+    0 0 0 1px #0a0f18,
+    0 -1px 0 1px #dcebff66,
+    0 26px 40px -14px #000d,
+    0 0 70px -12px #5f8fce4d;
+}
+.bezel:active {
+  cursor: grabbing;
+}
+/* 边上一圈防滑的齿 */
+.bezel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#e8f2ff2e 0 0.55deg, #0007 0.8deg 1.5deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 97.4%, #000 97.8%);
+  mask: radial-gradient(closest-side, transparent 97.4%, #000 97.8%);
+}
+:is(.bezel, .floor, .twins) {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.dial {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.dial svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dial line {
+  stroke: #dbe8fb;
+  stroke-width: 1;
+  opacity: 0.5;
+}
+.dial text {
+  font-size: 11px;
+  text-anchor: middle;
+  fill: #e6effc;
+}
+.bezel .pointer {
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  width: 15px;
+  height: 15px;
+  margin-left: -7.5px;
+  background: var(--glow);
+  -webkit-mask: var(--mark) center / contain no-repeat;
+  mask: var(--mark) center / contain no-repeat;
+}
+.scope .nebula {
+  inset: var(--ring);
+  width: calc(100% - var(--ring) * 2);
+  height: calc(100% - var(--ring) * 2);
+  border-radius: 50%;
+}
+/* 画不了星云时也有一片深空垫着 */
+.scope::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--ring);
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 36%, #18243a, #0a0f1a 70%);
+}
+/* 镜片的厚度：左上一弯高光，右下返一点光，边缘带极细的色散 */
+.scope::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: var(--ring);
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 17% at 31% 11%, #f2f8ff2b, transparent),
+    radial-gradient(closest-side, transparent 84%, #9cc4ff14 93%, #ffc7912b 98%, transparent);
+  box-shadow:
+    inset 0 2px 1px -0.5px #eef6ffa6,
+    inset 9px 13px 20px -14px #dceaff8f,
+    inset -6px -9px 16px -11px #8fb6f070,
+    inset 0 0 26px 3px #000a,
+    0 0 0 1.5px #06090f;
+}
+.scope .days,
+.scope .weekdays {
+  position: absolute;
+  display: block;
+  inset: var(--ring);
+  padding: 0;
+  border-radius: 50%;
+}
+.scope .days {
+  overflow: hidden;
+}
+.scope .weekdays span {
+  position: absolute;
+  width: 20px;
+  margin: -8px -10px;
+  line-height: 16px;
+  font-size: 10px;
+}
+.scope .cell {
+  position: absolute;
+  width: 40px;
+  height: 46px;
+  margin: -23px 0 0 -20px;
+}
+.scope .cell .body {
+  padding-top: 0;
+}
+.scope .cell .mark {
+  width: 28px;
+  height: 28px;
+}
+[data-theme='gemini'] .pane::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 #eaf3ff73,
+    inset 0 9px 16px -9px #cfe2ff52,
+    inset 0 -18px 34px -12px #000b,
+    inset 0 0 0 4px #b9cff012;
+}
+[data-theme='gemini'] .pane {
+  box-shadow: 0 26px 44px -18px #0b0718e6;
+}
+/* 底色单独一层，耳朵才能藏到窗子后面 */
+[data-theme='gemini'] .pane::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    url(/gemini-sky.svg),
+    radial-gradient(circle at 84% 20%, #ffcf8a3d, #ffcf8a14 22%, transparent 42%),
+    radial-gradient(circle at 12% 82%, #b48bff59, #8f6cf024 26%, transparent 46%),
+    linear-gradient(165deg, #43386f, #2f2851 50%, #261f42);
+  box-shadow:
+    0 0 0 1px #d9ccff2b,
+    0 -1px 0 1px #efe6ff52,
+    0 0 56px -14px #a98bff47;
+}
+/* Claude：桌上的一张方格纸，胶带贴着，底下还压着两页，角上翘起来等人翻 */
+[data-theme='claude'] .pane {
+  --paper: #fffdf8;
+  padding-bottom: 20px;
+  border-radius: 3px;
+  background:
+    linear-gradient(#c98f6a24 1px, transparent 1px) 0 -1px / 100% 14px,
+    linear-gradient(90deg, #c98f6a24 1px, transparent 1px) -1px 0 / 14px 100%,
+    var(--paper);
+  box-shadow:
+    0 1px 2px #5a3a2226,
+    0 5px 0 -2px #fbf4e7,
+    0 6px 2px -2px #5a3a222e,
+    0 10px 0 -4px #f5ecdc,
+    0 11px 2px -4px #5a3a2229,
+    0 24px 34px -16px #5a3a2259;
+}
+.tape {
+  position: absolute;
+  z-index: 3;
+  top: -9px;
+  left: -12px;
+  width: 66px;
+  height: 21px;
+  background: repeating-linear-gradient(90deg, #fff3 0 3px, transparent 3px 8px), #eab48fb8;
+  box-shadow: 0 1px 2px #5a3a2233;
+  transform: rotate(-27deg);
+  clip-path: polygon(
+    0 0,
+    3% 18%,
+    0 36%,
+    3% 54%,
+    0 72%,
+    3% 90%,
+    0 100%,
+    100% 100%,
+    97% 84%,
+    100% 66%,
+    97% 48%,
+    100% 30%,
+    97% 14%,
+    100% 0
+  );
+}
+.tape.right {
+  left: auto;
+  right: -12px;
+  background:
+    radial-gradient(circle at 50% 50%, #fff9 1.6px, transparent 2px) 0 0 / 9px 9px,
+    #b9c9a5c2;
+  transform: rotate(27deg);
+}
+/* 翘起的角：露出底下那页，按一下就撕。整个方块都能点，图形画在里面 */
+.corner {
+  position: absolute;
+  z-index: 3;
+  right: -1px;
+  bottom: -1px;
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
+}
+.corner::before,
+.corner::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 30px;
+  height: 30px;
+  transform-origin: 100% 100%;
+  animation: curl 5.5s ease-in-out infinite;
+}
+.corner::before {
+  background: linear-gradient(135deg, #cbb08e 50%, #efe2cf 62%, #f7eee0);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.corner::after {
+  background: linear-gradient(135deg, #fffdf8 14%, #f6e9d6 34%, #dcc3a3 50%);
+  clip-path: polygon(100% 0, 0 100%, 14% 14%);
+  filter: drop-shadow(1px 1px 1px #5a3a2240);
+}
+.corner:active::before,
+.corner:active::after {
+  animation: none;
+  transform: scale(1.35);
+}
+@keyframes curl {
+  50% {
+    transform: scale(1.16);
+  }
+}
+/* 掀起来的那页：正面、翻过来的背面、投在下一页的影子 */
+.desk {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.desk > * {
+  position: absolute;
+  inset: 0;
+}
+.desk .leaf {
+  z-index: auto;
+  margin: 0;
+  box-shadow: none;
+}
+.desk .peel-back {
+  inset: -100%;
+}
+.desk .crumb {
+  inset: -2px auto auto;
+  background: #fbf1df;
+  box-shadow: 0 1px 1px #5a3a2240;
+  clip-path: polygon(8% 0, 70% 12%, 100% 48%, 72% 100%, 20% 84%, 0 40%);
+}
+.desk:not(:empty) ~ .corner {
+  visibility: hidden;
+}
+/* 上沿留着前几个月撕剩的毛边 */
+[data-theme='claude'] .pane:not(.leaf)::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -4px 0 auto;
+  height: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10'%3E%3Cpath d='M0 0h120v6l-7 2-5-1-6 2-8-2-4 1-9-1-6 2-5-2-8 1-6-2-7 3-5-2-9 1-5-2-7 2-6-1-8 2-4-2-5 1z' fill='%23d9c3a1'/%3E%3Cpath d='M0 0h120v4l-6 1-8 2-5-2-7 1-6 1-8-2-6 2-9-1-5-1-7 2-8-2-6 1-5 1-9-2-7 1-8 1-4-2-6 1z' fill='%23f6ead5'/%3E%3C/svg%3E")
+    0 0 / 120px 10px;
+  filter: drop-shadow(0 1px 1px #5a3a2233);
+}
+.nebula {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: arrive 0.9s ease both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+/* Gemini：窗子长着一对猫耳朵，隔一会儿抖一下 */
+.pane .ear {
+  position: absolute;
+  z-index: -2;
+  top: -17px;
+  left: 20px;
+  width: 46px;
+  height: 40px;
+  border-radius: 9px 80% 0 0 / 9px 100% 0 0;
+  background: linear-gradient(150deg, #54478a, #372e5c 70%);
+  box-shadow: 0 -1px 0 1px #efe6ff52;
+  transform-origin: 50% 100%;
+  animation: twitch 7s 1.2s infinite;
+}
+.pane .ear::after {
+  content: '';
+  position: absolute;
+  inset: 9px 13px 0 7px;
+  border-radius: inherit;
+  background: linear-gradient(#e9a9cf, #a873b8);
+  opacity: 0.55;
+}
+.pane .ear.right {
+  left: auto;
+  right: 20px;
+  scale: -1 1;
+  animation-delay: 3.1s;
+  animation-duration: 5.3s;
+}
+.pane:active .ear {
+  animation: twitch-now 0.5s;
+}
+@keyframes twitch {
+  0%,
+  90%,
+  94%,
+  100% {
+    transform: none;
+  }
+  92%,
+  96% {
+    transform: rotate(-11deg) scaleY(0.9);
+  }
+}
+@keyframes twitch-now {
+  30% {
+    transform: rotate(-14deg) scaleY(0.84);
+  }
+  65% {
+    transform: rotate(4deg) scaleY(1.05);
+  }
+}
+.twins {
+  position: absolute;
+  z-index: 5;
+  left: 76%;
+  top: 9px;
+  width: 0;
+  height: 0;
+}
+.twins i {
+  position: absolute;
+  left: -20px;
+  top: -20px;
+  width: 40px;
+  height: 40px;
+  touch-action: none;
+  cursor: grab;
+  will-change: transform;
+}
+.twins i::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  background: #ffd98a;
+  -webkit-mask: var(--mark) center / contain no-repeat;
+  mask: var(--mark) center / contain no-repeat;
+}
+.twins i::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe2a873, transparent 66%);
+}
+/* GPT 的彗星 */
+[data-theme='gpt'] .twins i::before {
+  inset: 10px;
+  background: radial-gradient(circle, #fff 14%, #ffe7b4 32%, #ffc46b);
+}
+:is([data-theme='gpt'], [data-theme='claude']) .twins i::before {
+  animation: drift 4.2s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from {
+    transform: translate(-3px, 3px) rotate(-4deg);
+  }
+  to {
+    transform: translate(4px, -4px) rotate(5deg);
+  }
+}
+/* Claude 的红铅笔，笔尖就是手指拖着的那一点 */
+[data-theme='claude'] .twins i::before {
+  inset: -16px 12px 18px 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 38'%3E%3Cg transform='rotate(18 10 19)'%3E%3Crect x='6' y='1' width='8' height='5' rx='1.500' fill='%23e8a08c'/%3E%3Crect x='6' y='5.500' width='8' height='2.500' fill='%23d8c6a4'/%3E%3Cpath d='M6 8h8v19l-4 9-4-9z' fill='%23f0dcb8'/%3E%3Cpath d='M6 8h8v18.500l-1.300 1-1.400-1.200-1.300 1.300-1.300-1.300-1.400 1.200L6 26.500z' fill='%23c4492e'/%3E%3Cpath d='M8.700 8h2.600v18.500h-2.600z' fill='%23d9654a'/%3E%3Cpath d='M8.900 33.300 10 36l1.100-2.700z' fill='%238e2c18'/%3E%3C/g%3E%3C/svg%3E")
+    center / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  filter: drop-shadow(1px 2px 1px #5a3a2240);
+}
+[data-theme='claude'] .twins i::after {
+  content: none;
+}
+.trail {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-theme='gpt'] .trail {
+  stroke: #ffe2a8;
+  stroke-width: 2.6;
+  stroke-dasharray: 0.1 7;
+  filter: drop-shadow(0 0 3px #ffc46b);
+}
+[data-theme='claude'] .trail {
+  stroke: #c4492ec9;
+  stroke-width: 2.4;
+}
+.twins i + i::before {
+  background: #cdb6ff;
+}
+.twins i + i::after {
+  background: radial-gradient(circle, #cbb1ff80, transparent 66%);
+}
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 15px 0 4px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
+}
+.days {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.links line {
+  vector-effect: non-scaling-stroke;
+  stroke: var(--steel);
+  stroke-width: 1;
+  stroke-dasharray: 1.5 5;
+  stroke-linecap: round;
+  opacity: 0.42;
+  transition:
+    stroke 0.9s ease,
+    opacity 0.9s ease;
+}
+.links .lit {
+  stroke: var(--glow);
+  stroke-dasharray: none;
+  opacity: 0.5;
+}
+/* 选中框自己滑过去，不是一格灭一格亮 */
+.halo {
+  position: absolute;
+  left: -23px;
+  top: -26px;
+  width: 46px;
+  height: 52px;
+  border-radius: 17px;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--steel) 34%, transparent),
+    color-mix(in srgb, var(--steel) 12%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--steel) 30%, transparent),
+    0 7px 16px -6px #0009;
+}
+/* 荧光笔抹过的一道，两头不齐 */
+[data-theme='gpt'] .halo {
+  left: -29px;
+  top: -29px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  box-shadow: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-29 -29 58 58' fill='none' stroke='%23ffdf9a' stroke-linecap='round'%3E%3Ccircle r='25' stroke-width='1.300' stroke-dasharray='25.300 13.970' stroke-dashoffset='-7'/%3E%3Ccircle r='21.500' stroke-width='.6' opacity='.5' stroke-dasharray='1 3.500'/%3E%3Cpath stroke-width='1.300' d='M0-28v5M0 28v-5M-28 0h5M28 0h-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+[data-theme='claude'] .halo {
+  left: -25px;
+  top: -25px;
+  width: 50px;
+  height: 21px;
+  border-radius: 0;
+  background: linear-gradient(94deg, #ffd06f8c, #ffc95cbf 20%, #ffd57ea6 70%, #ffcf6b73);
+  box-shadow: none;
+  mix-blend-mode: multiply;
+  clip-path: polygon(3% 12%, 40% 4%, 97% 0, 100% 40%, 96% 88%, 55% 96%, 2% 100%, 5% 60%, 0 44%);
+}
+.cell {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: 0;
+  touch-action: pan-y;
+}
+.cell:active {
+  filter: none;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--soft-ink);
+  will-change: transform;
+}
+.cell.ahead .body {
+  color: var(--muted);
+  opacity: 0.75;
+}
+.cell.today .body > span {
+  color: var(--glow);
+  font-weight: 650;
+}
+.cell i {
+  display: grid;
+  place-items: center;
+  margin: auto;
+}
+.cell .star {
+  width: 8px;
+  height: 8px;
+  background: var(--spark);
+  -webkit-mask: var(--mark) center / contain no-repeat;
+  mask: var(--mark) center / contain no-repeat;
+}
+.cell .star.in {
+  background: var(--positive);
+}
+.cell .dot {
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.6;
+}
+.cell .mark {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+/* GPT：账单是一颗亮星，图标在星心，四面拉出望远镜里才有的光芒 */
+[data-theme='gpt'] {
+  --flare: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-32 -32 64 64'%3E%3Cdefs%3E%3CradialGradient id='a' r='32' cx='0' cy='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.3' stop-color='%23b9d8ff' stop-opacity='0'/%3E%3Cstop offset='.42' stop-color='%23b9d8ff'/%3E%3Cstop offset='1' stop-color='%23b9d8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='b' r='20' cx='0' cy='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23b9d8ff' stop-opacity='.34'/%3E%3Cstop offset='.5' stop-color='%23b9d8ff' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%23b9d8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle r='20' fill='url(%23b)'/%3E%3Cpath fill='url(%23a)' d='M0-32Q1.500-1.500 32 0 1.500 1.500 0 32-1.500 1.500-32 0-1.500-1.500 0-32Z'/%3E%3Cpath fill='url(%23a)' opacity='.7' transform='rotate(45) scale(.66)' d='M0-32Q1.500-1.500 32 0 1.500 1.500 0 32-1.500 1.500-32 0-1.500-1.500 0-32Z'/%3E%3C/svg%3E");
+  --flare-late: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-32 -32 64 64'%3E%3Cdefs%3E%3CradialGradient id='a' r='32' cx='0' cy='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.3' stop-color='%23ff9d5c' stop-opacity='0'/%3E%3Cstop offset='.42' stop-color='%23ff9d5c'/%3E%3Cstop offset='1' stop-color='%23ff9d5c' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='b' r='20' cx='0' cy='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23ff9d5c' stop-opacity='.34'/%3E%3Cstop offset='.5' stop-color='%23ff9d5c' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%23ff9d5c' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle r='20' fill='url(%23b)'/%3E%3Cpath fill='url(%23a)' d='M0-32Q1.500-1.500 32 0 1.500 1.500 0 32-1.500 1.500-32 0-1.500-1.500 0-32Z'/%3E%3Cpath fill='url(%23a)' opacity='.7' transform='rotate(45) scale(.66)' d='M0-32Q1.500-1.500 32 0 1.500 1.500 0 32-1.500 1.500-32 0-1.500-1.500 0-32Z'/%3E%3C/svg%3E");
+  --blaze: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-32 -32 64 64'%3E%3Cdefs%3E%3CradialGradient id='a' r='32' cx='0' cy='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.3' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='b' r='22' cx='0' cy='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.7'/%3E%3Cstop offset='.35' stop-color='%23fff' stop-opacity='.22'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle r='22' fill='url(%23b)'/%3E%3Cpath fill='url(%23a)' d='M0-32Q1.700-1.700 32 0 1.700 1.700 0 32-1.700 1.700-32 0-1.700-1.700 0-32Z'/%3E%3Cpath fill='url(%23a)' opacity='.75' transform='rotate(45) scale(.56)' d='M0-32Q2-2 32 0 2 2 0 32-2 2-32 0-2-2 0-32Z'/%3E%3C/svg%3E");
+}
+[data-theme='gpt'] .cell .mark::before {
+  content: '';
+  position: absolute;
+  inset: -13px;
+  /* 颜色直接画在图里。用遮罩上色的话，闪烁就不能交给显卡，每帧都要重算 */
+  background: var(--flare) center / contain no-repeat;
+  animation: glint 4.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+[data-theme='gpt'] .cell .mark.hue1::before,
+[data-theme='gpt'] .cell .mark.hue3::before {
+  animation-delay: -2.1s;
+  animation-duration: 5.7s;
+}
+[data-theme='gpt'] .cell .mark .badge {
+  position: relative;
+  background: radial-gradient(circle, #0a1322d9 38%, transparent 72%);
+  filter: drop-shadow(0 0 3px #8fc0ff) brightness(1.25);
+}
+[data-theme='gpt'] .scope .cell .mark .badge svg {
+  width: 19px;
+  height: 19px;
+}
+/* 过期的烧成橙红色，忽明忽暗 */
+[data-theme='gpt'] .cell.late .mark::before {
+  inset: -16px;
+  background-image: var(--flare-late);
+  animation-duration: 1.9s;
+}
+[data-theme='gpt'] .cell.late .mark .badge {
+  filter: drop-shadow(0 0 3px #ff8a4a) brightness(1.2);
+}
+[data-theme='gpt'] .cell.late .mark::after {
+  content: none;
+}
+/* 付了就点亮：图标收起来，只剩一颗金星，和别的金星连成线 */
+[data-theme='gpt'] .cell.paid .mark .badge {
+  opacity: 0;
+}
+[data-theme='gpt'] .cell.paid .mark::before {
+  content: none;
+}
+[data-theme='gpt'] .cell.paid .mark::after {
+  inset: -9px;
+  width: auto;
+  height: auto;
+  background: radial-gradient(circle, #fff 9%, #fff0cd 17%, #ffd88c 34%, #ffb95c 62%);
+  -webkit-mask-image: var(--blaze);
+  mask-image: var(--blaze);
+}
+@keyframes glint {
+  50% {
+    opacity: 0.5;
+    transform: scale(0.86);
+  }
+}
+/* 平常花钱的日子只是远处的小星，花得多就亮一点 */
+[data-theme='gpt'] .cell .star {
+  scale: 0.36;
+  border-radius: 50%;
+  -webkit-mask: none;
+  mask: none;
+  background: #eaf3ff;
+  box-shadow:
+    0 0 9px 3px #a9cbff99,
+    0 0 26px 7px #6fa2ee40;
+}
+[data-theme='gpt'] .cell:not(.ahead, .today) .body > span {
+  color: #f1f6ff;
+}
+[data-theme='gpt'] .cell.ahead .body {
+  color: #b4c3da;
+  opacity: 0.9;
+}
+[data-theme='gpt'] .cell .body > span {
+  text-shadow:
+    0 0 5px #050a14,
+    0 1px 2px #050a14;
+}
+/* Gemini：账单是吊在毛线下的猫头牌，一紫一金；付了就眯眼笑 */
+[data-theme='gemini'] .cell .mark {
+  --tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 32'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='.3' y2='1'%3E%3Cstop stop-color='%239c86ec'/%3E%3Cstop offset='1' stop-color='%236653b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5.500 4 11.500 8.200Q17 6.600 22.500 8.200L28.500 4Q31 9.500 30.500 15.500C31.500 25 25 30 17 30S2.500 25 3.500 15.500Q3 9.500 5.500 4Z' fill='url(%23a)' stroke='%23d9ccff' stroke-width='1.600' stroke-linejoin='round'/%3E%3Cpath d='M7.300 8.200 7.200 12 10 9.800ZM26.700 8.200 26.800 12 24 9.800Z' fill='%23ffb3d9'/%3E%3C/svg%3E");
+  --smile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 32'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='.3' y2='1'%3E%3Cstop stop-color='%239c86ec'/%3E%3Cstop offset='1' stop-color='%236653b8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5.500 4 11.500 8.200Q17 6.600 22.500 8.200L28.500 4Q31 9.500 30.500 15.500C31.500 25 25 30 17 30S2.500 25 3.500 15.500Q3 9.500 5.500 4Z' fill='url(%23a)' stroke='%23d9ccff' stroke-width='1.600' stroke-linejoin='round'/%3E%3Cpath d='M7.300 8.200 7.200 12 10 9.800ZM26.700 8.200 26.800 12 24 9.800Z' fill='%23ffb3d9'/%3E%3Cg fill='none' stroke='%23f6f0ff' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.500 18.500Q11 15.400 13.500 18.500M20.500 18.500Q23 15.400 25.500 18.500M14.500 22.200Q15.800 24 17 22.200 18.200 24 19.500 22.200'/%3E%3C/g%3E%3C/svg%3E");
+  width: 34px;
+  height: 32px;
+  border-radius: 0;
+  background: var(--tag) center / contain no-repeat;
+  filter: drop-shadow(0 4px 5px #0c082080);
+}
+[data-theme='gemini'] .cell .mark:is(.hue1, .hue3) {
+  --tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 32'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='.3' y2='1'%3E%3Cstop stop-color='%23f6d79a'/%3E%3Cstop offset='1' stop-color='%23d59c50'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5.500 4 11.500 8.200Q17 6.600 22.500 8.200L28.500 4Q31 9.500 30.500 15.500C31.500 25 25 30 17 30S2.500 25 3.500 15.500Q3 9.500 5.500 4Z' fill='url(%23a)' stroke='%23fff0cd' stroke-width='1.600' stroke-linejoin='round'/%3E%3Cpath d='M7.300 8.200 7.200 12 10 9.800ZM26.700 8.200 26.800 12 24 9.800Z' fill='%23ff9fb8'/%3E%3C/svg%3E");
+  --smile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 32'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='.3' y2='1'%3E%3Cstop stop-color='%23f6d79a'/%3E%3Cstop offset='1' stop-color='%23d59c50'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5.500 4 11.500 8.200Q17 6.600 22.500 8.200L28.500 4Q31 9.500 30.500 15.500C31.500 25 25 30 17 30S2.500 25 3.500 15.500Q3 9.500 5.500 4Z' fill='url(%23a)' stroke='%23fff0cd' stroke-width='1.600' stroke-linejoin='round'/%3E%3Cpath d='M7.300 8.200 7.200 12 10 9.800ZM26.700 8.200 26.800 12 24 9.800Z' fill='%23ff9fb8'/%3E%3Cg fill='none' stroke='%236b3f1d' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.500 18.500Q11 15.400 13.500 18.500M20.500 18.500Q23 15.400 25.500 18.500M14.500 22.200Q15.800 24 17 22.200 18.200 24 19.500 22.200'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-theme='gemini'] .cell .mark .badge {
+  width: 20px;
+  height: 20px;
+  margin-top: 8px;
+}
+[data-theme='gemini'] .cell .mark .badge svg {
+  width: 16px;
+  height: 16px;
+}
+[data-theme='gemini'] .cell.paid .mark {
+  background-image: var(--smile);
+}
+[data-theme='gemini'] .cell.paid .mark .badge {
+  opacity: 0;
+}
+[data-theme='gemini'] .cell.paid .mark::after {
+  content: none;
+}
+/* 过期没付：急得直晃 */
+[data-theme='gemini'] .cell.late .mark {
+  animation: fret 1.5s ease-in-out infinite;
+}
+[data-theme='gemini'] .cell.late .mark::after {
+  content: '!';
+  inset: -5px -5px auto auto;
+  width: 15px;
+  height: 15px;
+  border: 0;
+  background: #ff6f91;
+  font:
+    700 11px/15px system-ui,
+    sans-serif;
+  text-align: center;
+  color: #fff;
+  animation: none;
+}
+@keyframes fret {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  62%,
+  78% {
+    transform: rotate(13deg);
+  }
+  70%,
+  86% {
+    transform: rotate(-13deg);
+  }
+}
+/* 每周一根毛线，一金一紫轮着来 */
+.yarn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+}
+.yarn path {
+  stroke: #8f78dd;
+  stroke-width: 4;
+}
+/* 投在窗里的影子 */
+.yarn path:first-child {
+  stroke: #120c2673;
+  stroke-width: 5;
+  translate: 0 5px;
+}
+/* 捻出来的纹路 */
+.yarn path:last-child {
+  stroke: #d8caff;
+  stroke-width: 2.6;
+  stroke-dasharray: 2.6 3.6;
+}
+.yarn g:nth-child(odd) path:nth-child(2) {
+  stroke: #d8a659;
+}
+.yarn g:nth-child(odd) path:last-child {
+  stroke: #ffe7b8;
+}
+[data-theme='gemini'] .days {
+  margin: 0 -8px;
+  padding: 0 8px;
+  /* 换月时线从两边拽进来，不露到窗外 */
+  clip-path: inset(-60px 0 -12px);
+}
+[data-theme='gemini'] .cell .body {
+  padding-top: 0;
+}
+[data-theme='gemini'] .cell .body > span {
+  text-shadow: 0 1px 3px #1c1338;
+}
+[data-theme='gemini'] .cell .body > i {
+  flex: none;
+  margin: 9px 0 0;
+  transform-origin: 50% -7px;
+}
+[data-theme='gemini'] .cell .mark::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -7px;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 15px;
+  border-radius: 1px;
+  background: #d8caff;
+}
+[data-theme='gemini'] .cell .dot {
+  visibility: hidden;
+}
+/* 窗子底边：毛线球在十二个月上滚 */
+.floor {
+  --at: 0;
+  --roll: 0deg;
+  position: relative;
+  z-index: 2;
+  height: 48px;
+  margin: 0 -8px -8px;
+  touch-action: none;
+  cursor: grab;
+}
+.floor:active {
+  cursor: grabbing;
+}
+.track {
+  position: absolute;
+  inset: 0 30px;
+}
+.track span {
+  position: absolute;
+  bottom: 5px;
+  width: 20px;
+  margin-left: -10px;
+  font-size: 10px;
+  line-height: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.strand {
+  position: absolute;
+  left: -30px;
+  bottom: 18px;
+  width: calc(30px + var(--at) * 100%);
+  height: 3px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(105deg, #ffe7b8 0 2.4px, #d8a659 2.4px 5.2px);
+}
+.ball {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  bottom: 18px;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  border-radius: 50%;
+  rotate: var(--roll);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Ccircle r='15.500' fill='%23d8a659'/%3E%3Cg fill='none' stroke='%23ffe7b8' stroke-width='1.700' stroke-linecap='round'%3E%3Cpath d='M-13-7Q-2-15 11-10M-15-1Q-3-10 14-5M-14 5Q-3-4 15 1'/%3E%3Cpath d='M-10 11Q-9-1 0-6M-4 14.500Q-4 3 5-1M3 14.500Q3 7 10 3M9 12Q9 9 13 7'/%3E%3C/g%3E%3Ccircle r='15' fill='none' stroke='%23a8722f' stroke-opacity='.55'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+/* 数字是手写的，今天用红笔圈起来 */
+[data-theme='claude'] :is(.cell .body, .weekdays, .crown h2) {
+  font-family: Georgia, 'Noto Serif', 'Songti SC', 'Noto Serif CJK SC', serif;
+}
+[data-theme='claude'] .cell .body {
+  font-size: 13.5px;
+  font-style: italic;
+}
+[data-theme='claude'] .cell.today .body > span {
+  position: relative;
+  color: #b8432a;
+}
+[data-theme='claude'] .cell.today .body > span::after {
+  content: '';
+  position: absolute;
+  inset: -5px -10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28' preserveAspectRatio='none'%3E%3Cpath d='M27 3C15 0 3 5 3 14s10 12 19 11 16-6 15-13S26 1 13 5' fill='none' stroke='%23c4492e' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+/* 彩色便签，上沿粘着、下沿翘着，贴得有点歪；选中那天的会掀起来 */
+[data-theme='claude'] .cell .mark {
+  --note: #ffe08a;
+  width: 34px;
+  height: 32px;
+  border-radius: 1px 1px 12px 2px / 1px 1px 5px 2px;
+  background: linear-gradient(178deg, #0000000d, transparent 22%, #ffffff47 80%), var(--note);
+  box-shadow:
+    1px 5px 6px -4px #5a3a22b3,
+    0 1px 1px #5a3a2224;
+  rotate: var(--tilt);
+  transform-origin: 50% 0;
+  transition: transform 0.6s var(--spring);
+}
+[data-theme='claude'] .cell .mark.hue1 {
+  --note: #ffc3ae;
+}
+[data-theme='claude'] .cell .mark.hue2 {
+  --note: #cfe2b4;
+}
+[data-theme='claude'] .cell .mark.hue3 {
+  --note: #c2dcec;
+}
+/* 选中那天，便签整张掀起来，露出底下用红铅笔写的金额 */
+[data-theme='claude'] .cell .body small {
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  bottom: 1px;
+  font-size: 13px;
+  line-height: 14px;
+  text-align: center;
+  color: #b8432a;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+[data-theme='claude'] .cell[aria-pressed='true'] .body small {
+  opacity: 1;
+}
+[data-theme='claude'] .cell[aria-pressed='true'] .body small ~ .mark {
+  transform: perspective(120px) rotateX(66deg);
+}
+[data-theme='claude'] .cell[aria-pressed='true'] .mark::after {
+  opacity: 0;
+}
+.cell .mark .badge {
+  width: 25px;
+  height: 25px;
+  background-color: transparent;
+}
+[data-theme='claude'] .cell .mark .badge {
+  background: none;
+  color: #6b3a1a;
+}
+.cell .mark .badge svg {
+  width: 17px;
+  height: 17px;
+}
+.cell .mark em {
+  position: absolute;
+  right: -7px;
+  bottom: -3px;
+  min-width: 14px;
+  border-radius: 7px;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 14px;
+  text-align: center;
+  color: var(--on-primary);
+  background: var(--primary);
+}
+/* 已付：暗下去，盖上记号。过期：外面一圈断开的环在转。跳过：只剩影子 */
+.cell.paid .mark .badge {
+  opacity: 0.5;
+}
+.cell.paid .mark::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 13px;
+  height: 13px;
+  background: var(--glow);
+  -webkit-mask: var(--mark) center / contain no-repeat;
+  mask: var(--mark) center / contain no-repeat;
+  animation: pop 0.7s var(--spring) both;
+}
+/* 火漆印：边缘不齐，中间压着她的花 */
+[data-theme='claude'] .cell.paid .mark::after {
+  right: -6px;
+  top: 14px;
+  width: 19px;
+  height: 19px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M-1-11c4-1 7 1 9 4s4 5 3 9-4 7-8 8-8 2-11-1-4-6-3-10 5-9 10-10z' fill='%23b4583d'/%3E%3Ccircle r='7.4' fill='%23a34a31'/%3E%3Cg fill='%23dd9478'%3E%3Cellipse cy='-3.900' rx='1.500' ry='2.500'/%3E%3Cellipse cy='-3.900' rx='1.500' ry='2.500' transform='rotate(60)'/%3E%3Cellipse cy='-3.900' rx='1.500' ry='2.500' transform='rotate(120)'/%3E%3Cellipse cy='-3.900' rx='1.500' ry='2.500' transform='rotate(180)'/%3E%3Cellipse cy='-3.900' rx='1.500' ry='2.500' transform='rotate(240)'/%3E%3Cellipse cy='-3.900' rx='1.500' ry='2.500' transform='rotate(300)'/%3E%3C/g%3E%3C/svg%3E")
+    center / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  filter: drop-shadow(0 1px 1px #5a1a1066);
+}
+/* 猫爪印 */
+[data-theme='gemini'] .cell.paid .mark::after {
+  width: 15px;
+  height: 15px;
+  -webkit-mask-image: var(--paw);
+  mask-image: var(--paw);
+}
+/* 放在最外层：换主题那一下，还没消失的爪印也要认得它 */
+:root {
+  --paw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 8 92 84'%3E%3Cpath d='M50 47c-15 0-28 15-28 28 0 9 7 14 15 13 5-1 8-2 13-2s8 1 13 2c8 1 15-4 15-13 0-13-13-28-28-28z'/%3E%3Cellipse cx='17' cy='48' rx='10' ry='13' transform='rotate(-22 17 48)'/%3E%3Cellipse cx='37' cy='27' rx='10' ry='14' transform='rotate(-6 37 27)'/%3E%3Cellipse cx='63' cy='27' rx='10' ry='14' transform='rotate(6 63 27)'/%3E%3Cellipse cx='83' cy='48' rx='10' ry='13' transform='rotate(22 83 48)'/%3E%3C/svg%3E");
+}
+@keyframes pop {
+  from {
+    transform: scale(0) rotate(-120deg);
+  }
+}
+/* 纸上的过期：红笔打个叹号 */
+[data-theme='claude'] .cell.late .mark::after {
+  content: '!';
+  inset: auto -5px auto auto;
+  top: -9px;
+  border: 0;
+  font:
+    italic 700 21px/1 Georgia,
+    serif;
+  color: #c0412a;
+  transform: rotate(10deg);
+  animation: none;
+}
+.cell.late .mark::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 1.5px dashed var(--warn);
+  border-radius: 50%;
+  animation: spin 14s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cell.skip .mark {
+  opacity: 0.32;
+}
+.chibi {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.chibi.behind {
+  z-index: 0;
+}
+/* 逗猫棒和铅笔从小兽背后绕过去，不挡脸，也不接手指 */
+.wand {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  max-width: none;
+  pointer-events: none;
+  will-change: transform;
+}
+/* 铅笔拿起来就换成长的那支 */
+[data-theme='claude'] .twins .held::before {
+  opacity: 0;
+}
+.chibi canvas {
+  position: absolute;
+  max-width: none;
+}
+/* 只有身上这一块接手指，画布四周留白不挡别的按钮 */
+.grab {
+  position: absolute;
+  left: -40px;
+  bottom: -8px;
+  width: 80px;
+  height: 84px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.chibi.up .grab {
+  cursor: grabbing;
+}
+.bubble {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  max-width: 260px;
+  padding: 6px 12px;
+  border-radius: 13px;
+  background: var(--toast);
+  color: var(--toast-ink);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.bubble.on {
+  opacity: 1;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--tail, 0px) - 5px);
+  bottom: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.agenda,
+.standing {
+  margin-top: 14px;
+}
+.agenda {
+  min-height: 150px;
+}
+.agenda :is(.due, .row, .quiet) {
+  animation: rise 0.62s var(--spring) both;
+  animation-delay: calc(min(var(--i, 0), 7) * 42ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+}
+/* 下面这张是横线信纸，一笔一行 */
+[data-theme='claude'] .agenda {
+  position: relative;
+  margin: 26px -8px 0;
+  padding: 10px 16px 14px 30px;
+  border-radius: 2px;
+  background:
+    linear-gradient(90deg, transparent 19px, #d9705266 19px 20px, transparent 20px), #fffdf8;
+  box-shadow:
+    0 1px 2px #5a3a2229,
+    0 14px 22px -14px #5a3a2247;
+}
+[data-theme='claude'] .agenda :is(.due, .row) {
+  border: 0;
+  border-bottom: 1px solid #8fa9bf4d;
+}
+/* 按钮按下去陷一点，松手弹回来 */
+:is(.primary, .soft, .due .text, .crown .icon, nav button) {
+  transition:
+    transform 0.55s var(--spring),
+    background-color 0.18s,
+    color 0.18s,
+    filter 0.18s;
+}
+:is(.primary, .soft, .due .text, .crown .icon, nav button):active {
+  transform: scale(0.88);
+  transition-duration: 0.07s;
+}
+nav button[aria-current='page'] svg {
+  animation: nudge 0.6s var(--spring);
+}
+@keyframes nudge {
+  from {
+    transform: translateY(3px) scale(0.7);
+  }
+}
+.standing {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.almanac h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.almanac .heading small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.due {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+}
+.due .badge {
+  width: 38px;
+  height: 38px;
+}
+.due > div {
+  min-width: 0;
+  flex: 1;
+}
+.due strong,
+.due small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.due strong {
+  font-weight: 500;
+}
+.due small {
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.due.late small {
+  color: var(--warn);
+}
+.due b {
+  font-weight: 500;
+}
+.due .soft {
+  min-height: 38px;
+  padding: 0 15px;
+}
+.due .done {
+  color: var(--glow);
+}
+.due.paid b,
+.due.skip b {
+  color: var(--muted);
+}
+.quiet {
+  padding: 16px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+/* 定期账单的表单 */
+.plan .pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.plan .pairs label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.plan .toggle input[type='date'] {
+  width: auto;
+  margin-left: auto;
+  padding: 6px 10px;
+}
+.plan .toggle small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.plan .next {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--glow);
+}
+.bill .late {
+  color: var(--warn);
+}
+button.due {
+  width: 100%;
+  text-align: left;
+}
+.standing .due > svg {
+  flex: none;
+  color: var(--muted);
+}
+.standing .heading .text {
+  gap: 4px;
+  font-size: 13px;
+}
+/* 手机上「结余」正好压在 GPT 首页画里那圈星光上，那一小块画调暗些 */
+@media (max-width: 760px) {
+  [data-theme='gpt'] .world[data-page='home']::after {
+    content: '';
+    position: absolute;
+    left: 118px;
+    top: 196px;
+    width: 172px;
+    height: 116px;
+    background: radial-gradient(closest-side, #0a0f18d9 48%, transparent);
+    pointer-events: none;
+  }
+}
+/* 窄屏上金额一长，末尾就压到 Claude 领口的花，那里铺一层薄纸 */
+@media (max-width: 350px) {
+  [data-theme='claude'] .world[data-page='home']::after {
+    content: '';
+    position: absolute;
+    left: 140px;
+    top: 222px;
+    width: 128px;
+    height: 56px;
+    background: radial-gradient(closest-side, #faf6efe6 52%, transparent);
+    pointer-events: none;
+  }
+}
+/* 记一笔下面的两个选项，并排一行 */
+.also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.also .toggle {
+  margin: 0;
+}
+dialog:has(.with-keys) {
+  max-height: calc(100dvh - var(--safe-top) - 10px - var(--keyboard));
+}
+.agenda .more {
+  margin-top: 6px;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.crown p .text {
+  gap: 5px;
+  color: var(--hero-soft);
+}
+/* 电脑上右栏窄，再多一行会把下面的标题挤到画的亮处，统计页里照样能看 */
+@media (min-width: 821px) {
+  .bill:not(.notice) ~ .notice {
+    display: none;
+  }
+}
+/* 每月星图，一排小画 */
+.shelf {
+  margin-top: 22px;
+}
+.shelf .cards {
+  display: flex;
+  gap: 10px;
+  margin: 0 -18px;
+  padding: 2px 18px 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 18px;
+  scrollbar-width: none;
+}
+.shelf .cards::-webkit-scrollbar {
+  display: none;
+}
+.shelf .cards button {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  width: 96px;
+  height: 136px;
+  padding: 9px 11px;
+  overflow: hidden;
+  border-radius: 14px;
+  text-align: left;
+  color: #fff;
+  background: #1d1f2b;
+  scroll-snap-align: start;
+}
+.shelf .cards button::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, #060810d9);
+}
+.shelf .cards img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shelf .cards :is(b, small) {
+  position: relative;
+  z-index: 2;
+}
+.shelf .cards b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.shelf .cards small {
+  font-size: 11px;
+  color: #ffffffd9;
+}
+.turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: -6px 0 6px;
+  font-size: 14px;
+  color: var(--soft-ink);
+}
+.turn .icon:disabled {
+  opacity: 0.25;
+}
+/* 分享图：三张并排，左右各露一点 */
+.gallery {
+  display: flex;
+  gap: 12px;
+  margin: 12px -17px 0;
+  padding: 4px calc(50% - 118px) 14px;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.gallery::-webkit-scrollbar {
+  display: none;
+}
+.gallery figure {
+  flex: none;
+  width: 270px;
+  aspect-ratio: 3 / 4;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--sunken);
+  box-shadow: 0 6px 18px -8px #0009;
+  scroll-snap-align: center;
+}
+.gallery.long {
+  padding-inline: calc(50% - 88px);
+}
+.gallery.long figure {
+  width: 210px;
+  aspect-ratio: 9 / 16;
+}
+.gallery img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.25s;
+}
+.gallery .drawing img {
+  opacity: 0.45;
+}
+.tip {
+  display: block;
+  margin: 2px 0 8px;
+}
+.picks {
+  display: flex;
+  gap: 7px;
+  margin: 0 -17px;
+  padding: 0 17px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.picks::-webkit-scrollbar {
+  display: none;
+}
+.picks button {
+  flex: none;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 19px;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--sunken);
+}
+.picks button[aria-pressed='true'] {
+  color: var(--pick-ink);
+  background: var(--pick);
+}
+.knobs {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.period-bar .share-it {
+  color: var(--blue);
+}
+/* 切页时正在离开的那一页 */
+.ghost {
+  position: fixed;
+  z-index: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.stamp {
+  position: fixed;
+  z-index: 60;
+  width: 30px;
+  height: 30px;
+  margin: -15px;
+  pointer-events: none;
+  background: var(--glow);
+  -webkit-mask: var(--mark) center / contain no-repeat;
+  mask: var(--mark) center / contain no-repeat;
+}
+.stamp.gemini {
+  background: #ffc9e6;
+  -webkit-mask-image: var(--paw);
+  mask-image: var(--paw);
+}
+/* 「记一笔」上的猫耳朵隔一会儿自己抖一下，用 rotate，不和按下时的动作打架 */
+.root[data-theme='gemini'] .new::before,
+.root[data-theme='gemini'] .new::after {
+  animation: flick 6.5s 2s infinite;
+}
+.root[data-theme='gemini'] .new::after {
+  animation-duration: 8.3s;
+}
+@keyframes flick {
+  0%,
+  92%,
+  96%,
+  100% {
+    rotate: 0deg;
+  }
+  94%,
+  98% {
+    rotate: -13deg;
+  }
+}
+/* 底栏五格 */
+@media (max-width: 760px) {
+  nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    padding-left: 2%;
+    padding-right: 2%;
+  }
+  nav .new {
+    min-width: 104px;
+    margin: 0 12px;
+    padding: 0 12px;
+  }
+  nav button:not(.new) {
+    min-width: 0;
+  }
+  nav .settings {
+    height: 100%;
+    color: var(--muted);
+  }
+}
+@media (max-width: 350px) {
+  nav .new {
+    min-width: 92px;
+    margin: 0 10px;
+    padding: 0 8px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 350px) {
+  .scope .cell .body {
+    font-size: 10.5px;
+    line-height: 13px;
+  }
+  .scope .cell .mark {
+    width: 23px;
+    height: 23px;
+  }
+  .scope .cell .mark .badge svg {
+    width: 14px;
+    height: 14px;
+  }
+  .scope .weekdays span {
+    font-size: 9px;
+  }
+  .crown h2 small,
+  .crown p small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nebula,
+  .cell .mark::before,
+  .twins i::before,
+  .pane .ear,
+  .corner::before,
+  .corner::after,
+  .root .new::before,
+  .root .new::after,
+  .agenda :is(.due, .row, .quiet),
+  nav button[aria-current='page'] svg,
+  .cell .mark::after {
+    animation: none !important;
+  }
 }
