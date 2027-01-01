@@ -6,7 +6,7 @@
 
 离线的个人记账应用。没有广告，不用注册，账单只存在你自己的手机里。
 
-**[下载安卓版](https://github.com/weltzk325/xingjian-ledger/releases/latest/download/xingjian-ledger.apk)** · [iPhone 与网页版](#iphone-与网页版) · [更新记录](https://github.com/weltzk325/xingjian-ledger/releases)
+**[下载安卓版](https://github.com/weltzk325/xingjian-ledger/releases/latest/download/xingjian-ledger.apk)** · [下载网页版](https://github.com/weltzk325/xingjian-ledger/releases/latest/download/xingjian-ledger-web.zip)（[iPhone 安装步骤](#iphone-与网页版)） · [更新记录](https://github.com/weltzk325/xingjian-ledger/releases)
 
 ![GPT、Claude、Gemini 三套主题的示例账本、收支统计与每月星图](docs/media/screens.webp)
 
@@ -84,14 +84,14 @@
 
 需要一个 HTTPS 网址。局域网 http 地址无法保存账单，也不能离线。
 
-1. 运行 `npm ci && npm run build`，得到 `dist` 文件夹。
-2. 把 `dist` 放到任意静态托管，例如 Cloudflare Pages。
+1. 下载编译好的 [xingjian-ledger-web.zip](https://github.com/weltzk325/xingjian-ledger/releases/latest/download/xingjian-ledger-web.zip)，约 8.5 MB，解压。想自己编译就运行 `npm ci && npm run build`，得到的 `dist` 文件夹内容相同。
+2. 把解压出来的全部文件放到任意静态托管，例如 Cloudflare Pages。放在子目录里也能用。
 3. iPhone 用 Safari 打开网址，点分享、添加到主屏幕。
 4. 从主屏幕图标打开后再开始记账。Safari 与主屏幕的数据不互通。
 
 首次在线打开时先缓存记账所需文件，月份插画和表情随后在后台下载。看到新版本提示时，点一下再更新，已缓存且没有变化的文件会复用。
 
-更新时发布到同一个网址。换了网址就是另一个空账本。
+更新时下载新的包，发布到同一个网址。换了网址就是另一个空账本。
 
 换手机或换平台时，在旧设备导出 JSON，到新设备导入即可。
 
