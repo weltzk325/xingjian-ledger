@@ -164,3 +164,36 @@ test('每个分类的图形都能连成星座', async ({ page }) => {
     await btn(page, '上一月').click()
   }
 })
+
+test('没记过账的月份只有剪影，点不开，也不会提前去取那张画', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-20T10:00:00'))
+  const asked: string[] = []
+  page.on('request', (r) => asked.push(r.url().split('/').at(-1)!))
+  await page.goto('/')
+  await load(page, [...run('2026-10-01', 2), { ...day('2026-12-02', 9) }])
+  await btn(page, '统计').click()
+  const shelf = page.locator('.shelf')
+  await shelf.scrollIntoViewIfNeeded()
+  await expect(shelf.locator('button')).toHaveText([/12 月/, /10 月/])
+  await expect(shelf.locator('.dim b')).toHaveText(
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 11].map((m) => m + ' 月'),
+  )
+  await expect(page.getByRole('img', { name: '十一月的星图，还没点亮' })).toBeAttached()
+  await shelf.locator('.dim').first().click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // 剪影真的取到了，没点亮的原图一张也没取
+  await expect.poll(() => asked.filter((f) => f.endsWith('-month-shade.webp')).length).toBe(1)
+  const size = await page.evaluate(async () => {
+    const url = getComputedStyle(document.querySelector('.dim i')!).webkitMaskImage.slice(5, -2)
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    return [img.naturalWidth, img.naturalHeight]
+  })
+  expect(size).toEqual([2592, 306])
+  const drawn = asked.filter((f) => /month-\d+\.avif/.test(f)).map((f) => f.match(/\d+/)![0])
+  expect([...new Set(drawn)].sort()).toEqual(['10', '12'])
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+  ).toBeLessThanOrEqual(0)
+})

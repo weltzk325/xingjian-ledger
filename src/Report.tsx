@@ -3,10 +3,11 @@ import { ArrowDownToLine, LockKeyhole, X, ChevronLeft, ChevronRight } from 'luci
 import type { Book } from './model'
 import { Badge, Modal, money } from './ui'
 import { keep, load, outline, scenes, type Dot } from './picture'
-import { chinese, drawn, monthReport, remark, tiles, type Report } from './report'
+import { chinese, drawn, monthReport, remark, tiles, unlit, type Report } from './report'
 import { casts } from './mood'
 import { now } from './storage'
 import type { Theme } from './theme'
+import './shelf.css'
 
 const W = 1080
 const H = 2390
@@ -416,7 +417,7 @@ export function MonthReport({
     </Modal>
   )
 }
-/** 每个月一张，排在统计页上，随时能翻。 */
+/** 每个月一张，排在统计页上，随时能翻。没记过账的月份排在后面，只给剪影，点不开。 */
 export function Shelf({
   months,
   theme,
@@ -430,10 +431,13 @@ export function Shelf({
 }) {
   const [this_, year] = [now().slice(0, 7), now().slice(0, 4)]
   if (!months.length) return null
+  const rest = art ? unlit(months, this_) : []
+  const shade = `url(./${theme}-month-shade.webp)`
   return (
     <section class="shelf">
       <div class="heading">
         <h2>星图</h2>
+        {!!rest.length && <small>记过账的月份会点亮</small>}
       </div>
       <div class="cards">
         {months.slice(0, 36).map((m) => (
@@ -444,6 +448,18 @@ export function Shelf({
             <b>{+m.slice(5)} 月</b>
             <small>{m === this_ ? '到今天' : m.slice(0, 4) === year ? '' : m.slice(0, 4)}</small>
           </button>
+        ))}
+        {rest.map((m) => (
+          <div
+            class="dim"
+            key={'dim' + m}
+            role="img"
+            aria-label={chinese(m) + '月的星图，还没点亮'}
+          >
+            <i style={{ maskImage: shade, WebkitMaskImage: shade, '--nth': m - 1 }} />
+            <b>{m} 月</b>
+            <small>未点亮</small>
+          </div>
         ))}
       </div>
     </section>

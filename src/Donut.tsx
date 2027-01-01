@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { ChevronRight } from 'lucide-preact'
 import type { Kind } from './model'
-import type { Slice } from './slices'
+import { sharePercent, type Slice } from './slices'
 import { money } from './ui'
 
 const length = 2 * Math.PI * 76
@@ -21,14 +21,15 @@ export function Donut({
   const [chosen, choose] = useState<string>()
   const [hover, over] = useState<string>()
   const active = parts.find((p) => p.name === (hover ?? chosen))
-  const share = (n: number) => ((n / sum) * 100).toFixed(1) + '%'
   let start = 0
   return (
     <div class="donut">
       <svg
         viewBox="0 0 200 200"
         role="img"
-        aria-label={kind + '构成：' + parts.map((p) => p.name + ' ' + share(p.value)).join('，')}
+        aria-label={
+          kind + '构成：' + parts.map((p) => p.name + ' ' + sharePercent(p.value, sum)).join('，')
+        }
       >
         <circle class="orbit" cx="100" cy="100" r="96" />
         {parts.map((p) => {
@@ -55,7 +56,7 @@ export function Donut({
       </svg>
       <div class="core">
         <small>{active ? active.name : kind + '合计'}</small>
-        <b>{active ? share(active.value) : hide ? '••••' : money(sum)}</b>
+        <b>{active ? sharePercent(active.value, sum) : hide ? '••••' : money(sum)}</b>
         {active ? (
           <button class="text" onClick={() => open(active)}>
             {hide ? '看明细' : '¥' + money(active.value)}

@@ -1,5 +1,12 @@
 /** 安卓应用提供的能力。网页版没有这个对象，全部走浏览器自己的方式。 */
-type Shell = {
+export type PaymentBridge = {
+  paymentStatus(): string
+  configurePayments(enabled: boolean, sources: string): boolean
+  paymentAccess(): void
+  payments(): string
+  acknowledgePayments(sequence: number): boolean
+}
+type Shell = PaymentBridge & {
   /** 打开系统的保存界面，结果由 xjSaved 返回。 */
   save(name: string, type: string, content: string): void
   /** 弹出系统分享菜单，图片只放在应用自己的缓存里，由被选中的应用读走。 */

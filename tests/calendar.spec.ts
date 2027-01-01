@@ -287,23 +287,25 @@ for (const theme of ['gpt', 'claude', 'gemini'])
     const [tx, ty] = [cell.x + cell.width / 2, cell.y + cell.height / 2 - 94]
     // 猫闲不住，抓不到就再抓一次
     const seat = async () => (await page.locator('.pane').boundingBox())!.y
+    let [fx, fy] = [0, 0]
     await expect(async () => {
       const [x, y] = await spot()
       await page.mouse.move(x, y - 30)
       await page.mouse.down()
-      await page.mouse.move(x - 12, y - 24)
-      await page.mouse.move(x - 24, y - 18)
+      // 一下子拽开会算成拖得太快，她会脱手
+      for (let k = 1; k <= 4; k++) {
+        ;[fx, fy] = [x - 6 * k, y - 30 + 3 * k]
+        await page.mouse.move(fx, fy)
+        await page.waitForTimeout(24)
+      }
       const pose = await her.getAttribute('data-pose')
       if (pose !== 'held') await page.mouse.up()
       expect(pose).toBe('held')
     }).toPass()
-    // 慢慢拖过去，太快会脱手
-    const [fx, fy] = await spot()
+    // 等她在手指下面挂稳，再从手指现在的位置慢慢拖过去，太快会脱手
+    await page.waitForTimeout(600)
     for (let i = 1; i <= 14; i++) {
-      await page.mouse.move(
-        fx - 24 + ((tx - fx + 24) * i) / 14,
-        fy - 18 + ((ty - fy + 18) * i) / 14,
-      )
+      await page.mouse.move(fx + ((tx - fx) * i) / 14, fy + ((ty - fy) * i) / 14)
       await page.waitForTimeout(24)
     }
     await page.waitForTimeout(200)

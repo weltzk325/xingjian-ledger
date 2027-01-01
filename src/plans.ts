@@ -31,7 +31,7 @@ export function occurrences(p: Plan, from: string, to: string) {
 }
 
 /** paid 已记入，late 过期未付，wait 待付，skip 本次跳过。 */
-export type State = 'paid' | 'late' | 'wait' | 'skip'
+type State = 'paid' | 'late' | 'wait' | 'skip'
 export interface Bill {
   plan: Plan
   due: string
@@ -70,7 +70,6 @@ export function adopt(book: Book, today: string): Book {
   }
 }
 
-/** 往前往后数几天。 */
 export const shiftDay = (day: string, by: number) =>
   iso(new Date(Date.parse(day + 'T00:00Z') + by * 86400000))
 /** from 到 to 之间还没付、也没跳过的，先到期的在前。 */
@@ -118,7 +117,6 @@ export function autopay(book: Book, today: string, time: string) {
     bills,
   }
 }
-/** 记账时用得上的那几项。 */
 export const itemOf = ({ id, category, note, kind, amount }: Plan) => ({
   id,
   category,
@@ -127,7 +125,7 @@ export const itemOf = ({ id, category, note, kind, amount }: Plan) => ({
   amount,
 })
 
-export interface Day {
+interface Day {
   key: string
   spent: number
   income: number
@@ -210,7 +208,6 @@ export function almanac(book: Book, month: string, today: string) {
     blank: open.filter((b) => !b.plan.amount).length,
   }
 }
-export type Almanac = ReturnType<typeof almanac>
 
 /** 折算到每个月的固定收支，用来看一年大约多少。 */
 export function monthly(plans: Plan[], kind: Kind) {

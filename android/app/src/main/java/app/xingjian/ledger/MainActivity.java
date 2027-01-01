@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -15,6 +16,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -106,6 +108,10 @@ public class MainActivity extends Activity {
         web.loadUrl(HOME);
     }
 
+    private final Runnable paymentsChanged = () -> runOnUiThread(() -> {
+        if (!isDestroyed()) run("window.dispatchEvent(new Event('xj-payments'))");
+    });
+
     private void run(String script) {
         if (web != null) web.evaluateJavascript(script, null);
     }
@@ -147,6 +153,8 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         visible = true;
+        PaymentListener.onChange = paymentsChanged;
+        paymentsChanged.run();
         getSystemService(NotificationManager.class).cancel(1);
     }
 
@@ -154,6 +162,7 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         visible = false;
+        if (PaymentListener.onChange == paymentsChanged) PaymentListener.onChange = null;
     }
 
     @Override
@@ -200,6 +209,54 @@ public class MainActivity extends Activity {
 
     /** 供网页调用，方法都在后台线程执行。 */
     private class Shell {
+        @JavascriptInterface
+        public String paymentStatus() {
+            return PaymentListener.status(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean configurePayments(boolean enabled, String sources) {
+            return PaymentListener.configure(MainActivity.this, enabled, sources);
+        }
+
+        @JavascriptInterface
+        public void paymentAccess() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    try {
+                        ComponentName name = new ComponentName(MainActivity.this, PaymentListener.class);
+                        startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, name.flattenToString()));
+                        return;
+                    } catch (ActivityNotFoundException | SecurityException ignored) {}
+                }
+                try {
+                    startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                } catch (ActivityNotFoundException | SecurityException ignored) {
+                    Toast.makeText(MainActivity.this, "请在系统设置里搜索「通知使用权」", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String payments() {
+            try {
+                return PaymentJournal.get(MainActivity.this).batch();
+            } catch (org.json.JSONException | RuntimeException e) {
+                return null;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean acknowledgePayments(long seq) {
+            try {
+                PaymentJournal.get(MainActivity.this).acknowledge(seq);
+                return true;
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public void save(String name, String type, String content) {
             runOnUiThread(() -> {

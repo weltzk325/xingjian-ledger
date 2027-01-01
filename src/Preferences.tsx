@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'preact/hooks'
 import {
   Bell,
+  ReceiptText,
   CalendarPlus,
   Compass,
   ChevronRight,
@@ -22,6 +23,7 @@ import type { Commit } from './Editor'
 import { Backup } from './Backup'
 import { RestorePoints } from './Restore'
 import { Guide } from './Guide'
+import { PaymentSettings, paymentLabel, usePaymentStatus } from './PaymentSettings'
 import { Plead } from './Companion'
 
 const key = 'yl-reminder'
@@ -367,7 +369,13 @@ type Props = Parameters<typeof Backup>[0] & {
   setTellReport: (on: boolean) => void
 }
 export function Preferences(props: Props) {
-  const [part, open] = useState<'category' | 'reminder' | 'budget' | 'points' | 'guide'>()
+  const payments = !props.demo && native?.paymentStatus ? native : undefined
+  const status = usePaymentStatus(payments)
+  const [part, open] = useState<
+    'payments' | 'category' | 'reminder' | 'budget' | 'points' | 'guide'
+  >()
+  if (part === 'payments' && payments && status)
+    return <PaymentSettings bridge={payments} status={status} close={() => open(undefined)} />
   if (part === 'reminder')
     return (
       <Schedule
@@ -378,7 +386,8 @@ export function Preferences(props: Props) {
         close={() => open(undefined)}
       />
     )
-  if (part === 'guide') return <Guide close={() => open(undefined)} tour={props.tour} />
+  if (part === 'guide')
+    return <Guide payments={!!payments} close={() => open(undefined)} tour={props.tour} />
   if (part === 'budget')
     return <Budget book={props.book} commit={props.commit} close={() => open(undefined)} />
   if (part === 'points')
@@ -406,6 +415,14 @@ export function Preferences(props: Props) {
           <small>{props.fresh ? '有新功能' : '每项怎么用'}</small>
           <ChevronRight />
         </button>
+        {status && (
+          <button onClick={() => open('payments')}>
+            <ReceiptText />
+            <span>消费自动记账</span>
+            <small>{paymentLabel(status)}</small>
+            <ChevronRight />
+          </button>
+        )}
         <button onClick={() => open('reminder')}>
           <Bell />
           <span>记账提醒</span>

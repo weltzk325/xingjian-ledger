@@ -4,7 +4,7 @@ import type { Entry } from './model'
 export const isGift = (category: string) => /人情|随礼|礼金|份子/.test(category)
 export const occasions = ['婚礼', '满月', '生日', '过年', '乔迁', '升学', '探病', '白事']
 
-export type Person = {
+type Person = {
   name: string
   given: number
   received: number

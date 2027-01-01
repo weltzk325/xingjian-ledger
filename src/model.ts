@@ -1,3 +1,5 @@
+export const maxCents = 99_999_999_999
+
 export function cents(text: string) {
   const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(text.trim())
   if (!match) throw Error('请输入金额，最多九位整数和两位小数')
@@ -138,9 +140,25 @@ export function upgrade(b: Book): Book {
     ],
   }
 }
-/** 某个分类能否用于支出或收入。 */
 export function suits(kinds: Book['kinds'], category: string, kind: Kind) {
   return !kinds || !Object.hasOwn(kinds, category) || kinds[category] === kind
+}
+/** 编辑旧账时，即使原分类已改为另一种收支，也要保留这个选项。 */
+export function categoryOptions(
+  categories: string[],
+  kinds: Book['kinds'],
+  kind: Kind,
+  current?: string,
+) {
+  return categories.filter((c) => c === current || suits(kinds, c, kind))
+}
+export function firstOf(
+  categories: string[],
+  kinds: Book['kinds'],
+  kind: Kind,
+  fallback = categories[0],
+) {
+  return categories.find((c) => suits(kinds, c, kind)) ?? fallback
 }
 export function record(p: Item & Partial<Entry & Preset>, date: string): Entry {
   const { channel: _, day: _day, skip: _skip, ...rest } = p
@@ -151,6 +169,17 @@ export function regular(book: Pick<Book, 'plans' | 'presets'>, e: Entry) {
   const same = (p: Item) => p.category === e.category && p.note === e.note
   return !!e.plan || !!book.plans?.some(same) || book.presets.some((p) => p.day && same(p))
 }
+/** 月报选星座和立绘判断意外支出时，房租即使没设定期也算计划内。 */
+export const planned = (book: Pick<Book, 'plans' | 'presets'>, entry: Entry) =>
+  entry.category === '房租' || regular(book, entry)
+
+export function categoryTotals(entries: Entry[], kind: Kind) {
+  const totals = new Map<string, number>()
+  for (const e of entries)
+    if (e.kind === kind) totals.set(e.category, (totals.get(e.category) ?? 0) + e.amount)
+  return totals
+}
+
 export function summary(rows: Entry[], month = '') {
   let income = 0,
     expense = 0
@@ -169,7 +198,7 @@ export function validDate(value: string) {
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
   return year > 0 && day > 0 && day <= days && +value.slice(11, 13) < 24 && +value.slice(14) < 60
 }
-export const validDay = (value: unknown): value is string =>
+const validDay = (value: unknown): value is string =>
   typeof value === 'string' && validDate(value + 'T00:00')
 export function validate(b: Book) {
   const fail = () => {
@@ -197,7 +226,7 @@ export function validate(b: Book) {
     fail()
   if (
     b.budget !== undefined &&
-    (!Number.isSafeInteger(b.budget) || b.budget <= 0 || b.budget > 99999999999)
+    (!Number.isSafeInteger(b.budget) || b.budget <= 0 || b.budget > maxCents)
   )
     fail()
   const cats = new Set(b.categories)
@@ -224,7 +253,7 @@ export function validate(b: Book) {
         typeof r.note !== 'string' ||
         r.note.length > 200 ||
         !Number.isSafeInteger(r.amount) ||
-        r.amount > 99999999999 ||
+        r.amount > maxCents ||
         r.amount < 0
       )
         fail()

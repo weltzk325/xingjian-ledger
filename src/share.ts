@@ -1,10 +1,9 @@
 import { glyph, unknown } from './labels.ts'
-import { regular, type Book, type Entry } from './model.ts'
+import { categoryTotals, regular, type Book, type Entry } from './model.ts'
 import type { Period } from './period.ts'
 import { chinese } from './report.ts'
 import type { Theme } from './theme.ts'
 
-/** 分享图的三种样子。 */
 export type Look = 'me' | 'days' | 'keep'
 /** 一条能点掉的内容。on 是默认要不要露出来。 */
 export type Item = { key: string; text: string; on: boolean }
@@ -43,9 +42,6 @@ const broad: Record<string, [unit: string, line: string]> = {
   娱乐: ['回玩乐', '玩了 # 回'],
   居家: ['次顾家', '为家里忙了 # 次'],
 }
-export const rowsIn = (book: Book, p: Period) =>
-  book.entries.filter((e) => e.date.slice(0, 10) >= p.start && e.date.slice(0, 10) <= p.end)
-
 /** 值得拿出来说的小事，最想说的在前。只数次数，不含金额。 */
 export function facts(book: Book, rows: Entry[]): Fact[] {
   const near = new Map<string, Fact>()
@@ -56,7 +52,7 @@ export function facts(book: Book, rows: Entry[]): Fact[] {
     to.set(unit, fact)
   }
   for (const e of rows) {
-    // 自动扣的会员、房租不是她做过的事
+    // 定期扣款不计入生活习惯次数，手记的普通支出仍参与匹配。
     if (e.kind === '收入' || regular(book, e)) continue
     const habit = habits.find(([word]) => word.test(e.note))
     if (habit) add(near, [habit[1], habit[2]])
@@ -88,7 +84,7 @@ const quiet = new Set(
 )
 /** 一种图标。Gemini 没有备注小物那一套，用分类的。 */
 export type Mark = { key: string; name: string; cell: number; thing?: number }
-export function markOf(e: Pick<Entry, 'category' | 'note'>, theme: Theme): Mark {
+function markOf(e: Pick<Entry, 'category' | 'note'>, theme: Theme): Mark {
   const { cell, thing } = glyph(e)
   return thing === undefined || theme === 'gemini'
     ? { key: 'c' + cell, name: names[cell], cell }
@@ -124,16 +120,11 @@ export function marks(rows: Entry[], p: Period, theme: Theme) {
   }
 }
 
-/** 占比。露出来的最多五类，其余合成一份，名字不写。 */
+/** 先算全体支出的占比，用户选择公开哪些分类时仍使用这个分母。 */
 export type Part = { name: string; share: number }
 export function portions(rows: Entry[]): Part[] {
-  const sums = new Map<string, number>()
-  let all = 0
-  for (const e of rows)
-    if (e.kind === '支出') {
-      sums.set(e.category, (sums.get(e.category) ?? 0) + e.amount)
-      all += e.amount
-    }
+  const sums = categoryTotals(rows, '支出')
+  const all = [...sums.values()].reduce((sum, amount) => sum + amount, 0)
   return [...sums]
     .sort((a, b) => b[1] - a[1])
     .map(([name, amount]) => ({ name, share: amount / all }))

@@ -8,6 +8,7 @@ import {
   remark,
   streaks,
   tiles,
+  unlit,
 } from '../src/report.ts'
 import { readdirSync, readFileSync } from 'node:fs'
 import { labelOf } from '../src/labels.ts'
@@ -167,4 +168,14 @@ test('安卓外壳按扩展名放行文件，用到的图片格式都在名单�
   const allowed = java.match(/TYPES = Map\.of\(([^)]+)\)/)![1]
   for (const type of new Set(readdirSync('public').map((f) => f.split('.').pop())))
     assert.ok(allowed.includes(`"${type}"`), type)
+})
+
+test('没点亮的月份从这个月往后排，哪年记过都算点亮，每个主题都有剪影', () => {
+  assert.deepEqual(unlit(['2026-12', '2026-10'], '2026-12'), [1, 2, 3, 4, 5, 6, 7, 8, 9, 11])
+  // 新的一月还没记账，去年的十二月仍是亮的
+  assert.deepEqual(unlit(['2026-12'], '2027-01'), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+  const all = Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`)
+  assert.deepEqual(unlit(all, '2026-12'), [])
+  const files = readdirSync('public')
+  for (const theme of Object.keys(drawn)) assert.ok(files.includes(theme + '-month-shade.webp'))
 })

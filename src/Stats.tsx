@@ -1,12 +1,12 @@
 import type { ComponentChildren } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Share2 } from 'lucide-preact'
-import { summary, type Entry, type Kind } from './model'
-import { period, shift, trend, type Period, type Unit } from './period'
+import { categoryTotals, summary, type Entry, type Kind } from './model'
+import { period, rowsIn, shift, trend, type Period, type Unit } from './period'
 import { now } from './storage'
 import { Modal, money, Badge } from './ui'
 import { Donut } from './Donut'
-import { hues, slices } from './slices'
+import { hues, sharePercent, slices } from './slices'
 import { people } from './gifts'
 
 type Point = ReturnType<typeof trend>[number]
@@ -277,19 +277,14 @@ export function Statistics({
   const [detail, show] = useState<Drill>()
   const p = period(anchor, unit)
   const rows = useMemo(
-    () =>
-      entries
-        .filter((e) => e.date.slice(0, 10) >= p.start && e.date.slice(0, 10) <= p.end)
-        .sort((a, b) => b.date.localeCompare(a.date)),
+    () => rowsIn(entries, p).sort((a, b) => b.date.localeCompare(a.date)),
     [entries, p.start, p.end],
   )
   const total = summary(rows)
   const points = trend(rows, p, kind)
   const selected = rows.filter((r) => r.kind === kind)
   const sum = kind === '收入' ? total.income : total.expense
-  const groups = new Map<string, number>()
-  for (const r of selected) groups.set(r.category, (groups.get(r.category) ?? 0) + r.amount)
-  const list = [...groups].sort((a, b) => b[1] - a[1])
+  const list = [...categoryTotals(selected, kind)].sort((a, b) => b[1] - a[1])
   const color = useMemo(() => hues(entries, kind), [entries, kind])
   const amount = (n: number) => (hide ? '••••' : '¥ ' + money(n))
   return (
@@ -418,7 +413,7 @@ export function Statistics({
             >
               <span class="swatch" style={{ background: color.get(category) }} />
               <span>{category}</span>
-              <small>{((value / sum) * 100).toFixed(1)}%</small>
+              <small>{sharePercent(value, sum)}</small>
               <b>{amount(value)}</b>
               <ChevronRight size={15} />
               <i>

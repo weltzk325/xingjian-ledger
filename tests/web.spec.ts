@@ -23,7 +23,8 @@ test('先下必需的文件就能离线，其余图片随后在后台补齐', as
   await page.evaluate(async () => void (await navigator.serviceWorker.ready))
   expect(await has('-home.webp')).toBe(3)
   expect(await has('/index.html')).toBe(1)
-  await expect.poll(() => has('-month-'), { timeout: 12000 }).toBe(36)
+  // 三十六张画，三张剪影
+  await expect.poll(() => has('-month-'), { timeout: 12000 }).toBe(39)
   await expect.poll(() => has('-unlock.webp')).toBe(3)
   await context.setOffline(true)
   const width = await page.evaluate(async () => {

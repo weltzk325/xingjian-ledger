@@ -1,4 +1,4 @@
-import { cents } from './model.ts'
+import { cents, maxCents } from './model.ts'
 
 const ops = '+−×÷'
 /** 键盘与粘贴里常见的写法统一成界面上的四个符号。 */
@@ -40,7 +40,7 @@ export function calc(text: string): number {
   if (a <= 0n) throw Error('金额需大于零')
   const value = Number((a * 200n + b) / (b * 2n))
   if (!value) throw Error('金额需大于零')
-  if (value > 99999999999) throw Error('得数太大，最多九位整数')
+  if (value > maxCents) throw Error('得数太大，最多九位整数')
   return value
 }
 

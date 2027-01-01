@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import { CalendarPlus, Check, Trash2 } from 'lucide-preact'
 import { calc } from './calc'
 import { save as download } from './files'
-import { suits, type Book, type Cycle, type Plan } from './model'
+import { categoryOptions, firstOf, suits, type Book, type Cycle, type Plan } from './model'
 import type { Commit } from './Editor'
 import { billsFile } from './reminders'
 import { cycleText, nameOf, occurrences, shiftDay } from './plans'
@@ -52,9 +52,7 @@ export function PlanEditor({
   const [error, report] = useState('')
   const change = (next: Partial<typeof item>) => set({ ...item, ...next })
   const [, unit, most] = units.find(([c]) => c === item.cycle)!
-  const shown = book.categories.filter(
-    (c) => c === item.category || suits(book.kinds, c, item.kind),
-  )
+  const shown = categoryOptions(book.categories, book.kinds, item.kind, item.category)
   /** 照现在填的，今天起的下一次是哪天。 */
   const next = (() => {
     if (!/^\d{4}-\d\d-\d\d$/.test(item.start)) return
@@ -136,7 +134,7 @@ export function PlanEditor({
                 const fits = suits(book.kinds, item.category, kind)
                 const category = fits
                   ? item.category
-                  : (book.categories.find((c) => suits(book.kinds, c, kind)) ?? item.category)
+                  : firstOf(book.categories, book.kinds, kind, item.category)
                 change({ kind, category })
               }}
             >

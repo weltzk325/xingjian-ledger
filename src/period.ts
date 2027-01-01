@@ -34,6 +34,9 @@ export function period(anchor: string, unit: Unit) {
   return { start, end, keys, caption, unit }
 }
 export type Period = ReturnType<typeof period>
+export const rowsIn = (entries: Entry[], p: Period) =>
+  entries.filter((e) => e.date.slice(0, 10) >= p.start && e.date.slice(0, 10) <= p.end)
+
 export function trend(entries: Entry[], p: Period, kind: Kind) {
   const totals = new Map<string, number>()
   for (const row of entries)

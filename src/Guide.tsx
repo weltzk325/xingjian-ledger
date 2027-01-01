@@ -12,6 +12,7 @@ import {
   Zap,
   PawPrint,
   Share2,
+  ReceiptText,
 } from 'lucide-preact'
 import { Modal } from './ui'
 import { themes, type Theme } from './theme'
@@ -129,7 +130,11 @@ const features = [
     '她们会回应',
     '记账、藏金额、快超支时都有反应。点一下，会说今天还能花多少，多点几下试试。',
   ],
-  [ScrollText, '每月星图', '每个月的账连成一个星座。月初告诉你，以前的在统计页看。'],
+  [
+    ScrollText,
+    '每月星图',
+    '每个月的账连成一个星座。月初告诉你，以前的在统计页看。还没记过账的月份先给你看剪影。',
+  ],
   [
     Share2,
     '分享图',
@@ -137,7 +142,15 @@ const features = [
   ],
   [History, '备份', '账单只在这台设备里。请定期导出 JSON，可以完整恢复。'],
 ] as const
-export function Guide({ close, tour }: { close: () => void; tour: () => void }) {
+export function Guide({
+  close,
+  tour,
+  payments,
+}: {
+  close: () => void
+  tour: () => void
+  payments: boolean
+}) {
   return (
     <Modal title="功能指南" close={close}>
       <button class="soft again" onClick={tour}>
@@ -146,6 +159,15 @@ export function Guide({ close, tour }: { close: () => void; tour: () => void }) 
         <ChevronRight size={16} />
       </button>
       <ul class="features">
+        {payments && (
+          <li>
+            <ReceiptText size={20} />
+            <div>
+              <strong>消费自动记账</strong>
+              <p>在设置里选通知来源，授权后收到能识别的付款通知就会记账。没收到金额时需要手记。</p>
+            </div>
+          </li>
+        )}
         {features.map(([Icon, title, text]) => (
           <li>
             <Icon size={20} />

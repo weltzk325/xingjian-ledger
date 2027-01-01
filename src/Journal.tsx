@@ -32,7 +32,7 @@ export function Journal({
   const match = rows.filter(
     (e) =>
       (kind === '全部' || kind === e.kind) &&
-      [e.category, e.note, e.person, e.occasion]
+      [e.category, e.note, e.person, e.occasion, e.source.startsWith('自动') && e.source]
         .join(' ')
         .toLowerCase()
         .includes(query?.trim().toLowerCase() ?? ''),
@@ -128,6 +128,8 @@ export function Journal({
                     e.note && e.note !== e.category && e.category,
                     e.person,
                     e.occasion,
+                    e.source.startsWith('自动·') &&
+                      (e.note === e.source.slice(3) ? '自动' : e.source),
                     e.date.slice(11),
                   ]
                     .filter(Boolean)

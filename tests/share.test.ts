@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, record, type Entry, type Kind } from '../src/model.ts'
-import { period } from '../src/period.ts'
-import { choices, facts, flip, heading, marks, portions, rowsIn, spoken } from '../src/share.ts'
+import { period, rowsIn } from '../src/period.ts'
+import { choices, facts, flip, heading, marks, portions, spoken } from '../src/share.ts'
 
 const entry = (date: string, category: string, note = '', amount = 1000, kind: Kind = '支出') =>
   record({ id: '', category, kind, note, amount }, date + 'T12:00')
@@ -23,7 +23,7 @@ test('分享图里的小事只数次数，备注原文和人名都不出现', ()
     entry('2026-11-10', '私房钱', '不要说'),
     entry('2026-11-15', '工资', '咖啡店工资', 600000, '收入'),
   )
-  const list = facts(b, rowsIn(b, month)).map(spoken)
+  const list = facts(b, rowsIn(b.entries, month)).map(spoken)
   assert.deepEqual(list.slice(0, 2), ['喝了 14 杯咖啡', '去了 2 次书店'])
   // 咖啡机算添置，不算一杯咖啡
   assert.ok(list.includes('添置了 1 次东西'))

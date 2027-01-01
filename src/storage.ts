@@ -1,4 +1,5 @@
 import { openDB } from 'idb'
+import { applyPayments, type Payment } from './payments'
 import { fresh, upgrade, validate, type Book } from './model'
 import { adopt } from './plans'
 export interface Snapshot {
@@ -48,16 +49,41 @@ class Conflict extends Error {}
  * 保存整本账本。恢复点与新账本在同一事务写入，要么都成功，要么都不变。
  * reason 表示高风险操作，必须留下恢复点；缺省时每天首次保存自动留一份，空间不足则跳过。
  */
-export async function saveBook(book: Book, revision: number, reason?: string) {
+export async function saveBook(
+  book: Book,
+  revision: number,
+  reason?: string,
+  paymentIds?: string[],
+) {
   validate(book)
   try {
-    return await write(book, revision, reason ?? daily)
+    return await write(book, revision, reason ?? daily, paymentIds)
   } catch (e) {
     if (reason || e instanceof Conflict) throw e
-    return write(book, revision)
+    return write(book, revision, undefined, paymentIds)
   }
 }
-function write(book: Book, revision: number, reason?: string) {
+/** 安卓保留原生流水直到确认。确认前若中断，连同账本提交的一批 ID 还能防止撤销后重放。 */
+export async function savePayments(current: Snapshot, rows: Payment[]) {
+  const last = await using(
+    async (db) => ((await db.get('local', 'paymentBatch')) ?? []) as string[],
+  )
+  const { book, added } = applyPayments(
+    current.book,
+    rows.filter((row) => !last.includes(row.id)),
+  )
+  const saved = added.length
+    ? await saveBook(
+        book,
+        current.revision,
+        undefined,
+        rows.map((r) => r.id),
+      )
+    : current
+  return { saved, added }
+}
+
+function write(book: Book, revision: number, reason?: string, paymentIds?: string[]) {
   return using(async (db) => {
     const tx = db.transaction('local', 'readwrite')
     const done = tx.done
@@ -84,6 +110,7 @@ function write(book: Book, revision: number, reason?: string) {
       }
       const result = { book, revision: revision + 1 }
       await tx.store.put(result, 'ledger')
+      if (paymentIds) await tx.store.put(paymentIds, 'paymentBatch')
       await done
       return result
     } catch (e) {

@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { ArrowDownToLine, LockKeyhole, Share2 } from 'lucide-preact'
 import type { Book } from './model'
 import { native } from './native'
-import type { Period } from './period'
+import { rowsIn, type Period } from './period'
 import { keep, send, sheet } from './picture'
 import { poster, said, tall, type Order } from './poster'
-import { choices, facts, flip, heading, marks, portions, rowsIn, type Look } from './share'
+import { choices, facts, flip, heading, marks, portions, type Look } from './share'
 import { hues } from './slices'
 import type { Theme } from './theme'
 import { Modal } from './ui'
@@ -30,7 +30,7 @@ export function Share({
   close: () => void
 }) {
   const data = useMemo(() => {
-    const rows = rowsIn(book, period)
+    const rows = rowsIn(book.entries, period)
     const { kinds, days } = marks(rows, period, theme)
     // 一年里取记得最勤的那个月的画
     const busy = new Map<number, number>()

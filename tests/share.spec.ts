@@ -132,6 +132,8 @@ test('没有记录的时间段没有分享按钮；窄屏放得下', async ({ pa
     await page.locator('.sheet').evaluate((e) => e.scrollWidth - e.clientWidth),
   ).toBeLessThanOrEqual(0)
   await btn(page, '关闭').click()
+  // 元旦前后，上一周可能在去年。从本周进入年度统计，下一年才一定没有示例账。
+  await btn(page, '本周').click()
   await page.locator('.period-bar .segment button', { hasText: '年' }).click()
   await btn(page, '下一年').click()
   await expect(btn(page, '分享')).toHaveCount(0)

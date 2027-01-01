@@ -1,9 +1,9 @@
-import { regular, type Book, type budgetState, type Entry } from './model.ts'
+import { planned, type Book, type budgetState, type Entry } from './model.ts'
 import type { Theme } from './theme'
 import { isGift } from './gifts.ts'
 
 /** 立绘的表情。图片是 public/<主题>-face-<表情>.webp，只含改动的那一块，叠在首页画面上。 */
-export const moods = [
+const moods = [
   'blink',
   'smile',
   'hide',
@@ -21,7 +21,6 @@ const extra: Partial<Record<Theme, Mood[]>> = {
   gemini: ['zap', 'fluster'],
   claude: ['fib', 'yield'],
 }
-/** 某个主题有哪些表情图。 */
 export const faces = (theme: Theme): Mood[] => [...moods, ...(extra[theme] ?? [])]
 type Level = NonNullable<ReturnType<typeof budgetState>>['level']
 
@@ -45,7 +44,6 @@ export type Cue =
   | 'hint'
   | 'poke'
   | 'pester'
-/** 台词里可以填进去的内容。 */
 export type Facts = Partial<
   Record<'name' | 'amount' | 'percent' | 'over' | 'hour' | 'today' | 'days', string>
 >
@@ -55,7 +53,7 @@ export type Facts = Partial<
  */
 type Act = { mood: Mood; lines: string[]; long?: string[] }
 /** 连戳三下时各人的反应：zap 是猫娘冬天的静电，fib 是文学少女不会说谎。 */
-export type Cast = Record<Cue, Act> & { zap?: Act; fib?: Act }
+type Cast = Record<Cue, Act> & { zap?: Act; fib?: Act }
 export const casts: Partial<Record<Theme, Cast>> = {
   // 慵懒、聪明，什么都不肯说绝。绕的是道理，不是用户花得对不对。
   // 涉及删除、隐私和数据是否准确时必须说绝，说完就停，没有 long。
@@ -418,8 +416,7 @@ export function judge(
   if (entry.kind === '收入')
     return entry.person ? 'gift' : /工资|薪|奖金/.test(entry.category) ? 'wage' : 'income'
   if (level.now !== level.was && (level.now === 'over' || level.now === 'near')) return level.now
-  const planned = entry.category === '房租' || regular(before, entry)
-  if (!planned && entry.amount >= 20000) {
+  if (!planned(before, entry) && entry.amount >= 20000) {
     const usual = before.entries
       .filter((e) => e.kind === '支出')
       .sort((a, b) => b.date.localeCompare(a.date))

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Check, Plus, Trash2 } from 'lucide-preact'
 import {
+  categoryOptions,
+  firstOf,
   record,
   suits,
   validDate,
   type Book,
-  type Kind,
   type Preset,
   type Entry,
   type Plan,
@@ -17,9 +18,6 @@ import { calc, isSum } from './calc'
 import { isGift, occasions, recentPeople } from './gifts'
 import { Plead } from './Companion'
 export type Commit = (book: Book, message: string, date?: string, guard?: string) => Promise<void>
-/** 切换收支后默认选中的分类。 */
-export const firstOf = (categories: string[], kinds: Book['kinds'], kind: Kind) =>
-  categories.find((c) => suits(kinds, c, kind)) ?? categories[0]
 /** 改账单时，没有填的对象与场合要真正去掉。 */
 function revised(old: Entry, next: Partial<Entry>): Entry {
   const { person: _person, occasion: _occasion, ...rest } = old
@@ -53,8 +51,7 @@ export function Editor({
   const [occasion, attend] = useState(entry?.occasion ?? '')
   const gift = !shortcut && isGift(item.category)
   const names = useMemo(() => (gift ? recentPeople(book.entries) : []), [gift, book.entries])
-  // 只列当前收支用得上的分类。旧账单若记在另一边的分类里，照样显示出来
-  const shown = categories.filter((c) => c === item.category || suits(kinds, c, item.kind))
+  const shown = categoryOptions(categories, kinds, item.kind, item.category)
   const [error, report] = useState('')
   const [removing, remove] = useState(false)
   const cash = useRef<HTMLInputElement>(null)

@@ -1,4 +1,4 @@
-import { regular, summary, type Book } from './model.ts'
+import { categoryTotals, planned, summary, type Book } from './model.ts'
 import type { Theme } from './theme.ts'
 
 const digits = '零一二三四五六七八九'
@@ -131,6 +131,12 @@ export const drawn: Partial<Record<Theme, Record<number, Place>>> = {
 }
 
 /** 只用本机账本算出一个月的星图，没有记录时为空。 */
+/** 哪几张画还没点亮，从这个月往后排。某个月份哪年记过账都算点亮。 */
+export function unlit(months: string[], month: string) {
+  const seen = new Set(months.map((m) => +m.slice(5)))
+  const from = +month.slice(5) - 1
+  return Array.from({ length: 12 }, (_, i) => ((from + i) % 12) + 1).filter((m) => !seen.has(m))
+}
 export function monthReport(book: Book, month: string): Report | undefined {
   const rows = book.entries.filter((e) => e.date.startsWith(month))
   if (!rows.length) return
@@ -141,20 +147,16 @@ export function monthReport(book: Book, month: string): Report | undefined {
     const d = +e.date.slice(8, 10)
     byDay.set(d, (byDay.get(d) ?? 0) + (e.kind === '支出' ? e.amount : 0))
   }
-  // 房租这类每月固定的账不参选，否则每个月都是同一个图形
-  const fixed = (e: (typeof rows)[0]) => e.category === '房租' || regular(book, e)
-  const free = spent.filter((e) => !fixed(e))
+  const free = spent.filter((e) => !planned(book, e))
   const pool = free.length ? free : spent.length ? spent : rows
   const biggest = pool.reduce((a, b) => (b.amount > a.amount ? b : a))
 
-  const totals = (list: typeof rows) => {
-    const sums = new Map<string, number>()
-    for (const e of list) sums.set(e.category, (sums.get(e.category) ?? 0) + e.amount)
-    return sums
-  }
-  const now = totals(spent)
+  const now = categoryTotals(spent, '支出')
   const last = previousMonth(month)
-  const old = totals(book.entries.filter((e) => e.kind === '支出' && e.date.startsWith(last)))
+  const old = categoryTotals(
+    book.entries.filter((e) => e.date.startsWith(last)),
+    '支出',
+  )
   const before = [...old.values()].reduce((a, b) => a + b, 0)
   const change = before && expense ? expense / before - 1 : undefined
 

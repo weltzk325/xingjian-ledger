@@ -1,5 +1,5 @@
 import { render } from 'preact'
-import { Editor, firstOf, type Commit } from './Editor'
+import { Editor, type Commit } from './Editor'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import {
   Palette,
@@ -17,9 +17,12 @@ import {
   Settings,
   ChartColumn,
   CalendarDays,
+  Smartphone,
+  ArrowUpRight,
 } from 'lucide-preact'
 import {
   budgetState,
+  firstOf,
   record,
   summary,
   type Book,
@@ -27,6 +30,7 @@ import {
   type Preset,
   type Entry,
 } from './model'
+import { usePayments } from './usePayments'
 import { listPoints, loadBook, readRaw, saveBook, now, type Snapshot } from './storage'
 import { Modal, money, Badge } from './ui'
 import { themes, readLook, paint, type Look, type Theme } from './theme'
@@ -51,7 +55,6 @@ import { arrive, leave, stamps } from './turn'
 import { useNarrow } from './Keypad'
 import { autopay, itemOf, nameOf, upcoming, type Bill } from './plans'
 import { PlanEditor } from './Plans'
-import { Smartphone, ArrowUpRight } from 'lucide-preact'
 
 import './style.css'
 const demo = new URLSearchParams(location.search).get('demo') === '1'
@@ -357,6 +360,22 @@ function App({ initial }: { initial: Snapshot }) {
       .catch(() => {})
       .finally(() => (busy.current = false))
   }, [state, today, open])
+  usePayments(
+    demo ? undefined : native,
+    state,
+    busy,
+    !!(open || detail || reading || viewing || framed || calendar !== undefined || toast?.undo),
+    (saved, added) => {
+      set(saved)
+      notify(
+        '自动记入 ' + added.length + ' 笔',
+        state,
+        added.length === 1 ? added[0] : undefined,
+        true,
+      )
+    },
+    () => notify('消费未同步，请检查存储后重开', undefined, undefined, true),
+  )
   const history = month !== now().slice(0, 7)
   const budget = history ? undefined : budgetState(state.book.budget, total.expense)
   const near = useMemo(() => upcoming(state.book, today), [state.book, today])
